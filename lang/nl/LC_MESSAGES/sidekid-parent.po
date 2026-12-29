@@ -1,0 +1,1373 @@
+# Dutch texts of Sidekid. See CONTRIBUTING.md to add a language.
+msgid ""
+msgstr ""
+"Language: nl\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ 15 min"
+msgstr "+ 15 min"
+
+msgid ", the same as the week before"
+msgstr ", evenveel als de week ervoor"
+
+msgid ", {} less than the week before"
+msgstr ", {} minder dan de week ervoor"
+
+msgid ", {} more than the week before"
+msgstr ", {} meer dan de week ervoor"
+
+msgid "1 file"
+msgstr "1 bestand"
+
+msgid "1 minute left"
+msgstr "Nog 1 minuut"
+
+msgid "10 more minutes"
+msgstr "Nog 10 minuten"
+
+msgid "15 min"
+msgstr "15 min"
+
+msgid "15 minutes less"
+msgstr "15 minuten minder"
+
+msgid "15 minutes more"
+msgstr "15 minuten extra"
+
+msgid "30 min"
+msgstr "30 min"
+
+msgid "Can I play a bit longer?"
+msgstr "Mag ik nog even?"
+
+msgid "Click to call home, right-click for more time"
+msgstr "Klik om naar huis te bellen, rechtsklik voor meer tijd"
+
+msgid "For the picture, Sidekid gets one part from Cisco over the internet, once."
+msgstr "Voor het beeld haalt Sidekid één keer een deel op bij Cisco, via het internet."
+
+msgid "Getting the part for the picture from Cisco. That happens only once."
+msgstr "Het deel voor het beeld wordt opgehaald bij Cisco. Dat gebeurt maar één keer."
+
+msgid "Licences"
+msgstr "Licenties"
+
+msgid "Not now. You can ask again in {} min."
+msgstr "Nu niet. Over {} min kan je het opnieuw vragen."
+
+msgid "Not now. You can ask again later."
+msgstr "Nu niet. Je kan het later nog eens vragen."
+
+msgid "On"
+msgstr "Aan"
+
+msgid "Picture"
+msgstr "Beeld"
+
+msgid "That question has already been answered."
+msgstr "Op die vraag is al geantwoord."
+
+msgid "The part for the picture could not be fetched from Cisco. Is there internet? We keep trying."
+msgstr "Het deel voor het beeld kon niet opgehaald worden bij Cisco. Is er internet? We blijven proberen."
+
+msgid "This computer does not accept the part for the picture: {}"
+msgstr "Deze computer aanvaardt het deel voor het beeld niet: {}"
+
+msgid "You get {} more minutes"
+msgstr "Je krijgt er {} minuten bij"
+
+msgid "You still have {} minutes."
+msgstr "Je hebt nog {} minuten."
+
+msgid "You turned off the picture. You can turn it on again under PC."
+msgstr "Je hebt het beeld uitgezet. Bij Pc zet je het weer aan."
+
+msgid "Your question is on its way."
+msgstr "Je vraag is verstuurd."
+
+msgid "a file did not arrive completely"
+msgstr "een bestand kwam niet volledig aan"
+
+msgid "A nickname is enough"
+msgstr "Een roepnaam is genoeg"
+
+msgid "a test version"
+msgstr "een proefversie"
+
+msgid "Address, only if the PC isn't found by itself"
+msgstr "Adres, alleen als de pc niet vanzelf gevonden wordt"
+
+msgid "Allow again"
+msgstr "Laat weer toe"
+
+msgid "Allowed from"
+msgstr "Mag vanaf"
+
+msgid "Answer to talk with {}."
+msgstr "Neem op om met {} te praten."
+
+msgid "Answer"
+msgstr "Neem op"
+
+msgid "Apr"
+msgstr "apr"
+
+msgid "Ask if you can play again."
+msgstr "Vraag of je weer mag spelen."
+
+msgid "Aug"
+msgstr "aug"
+
+msgid "Block"
+msgstr "Blokkeer"
+
+msgid "Break time"
+msgstr "Even pauze"
+
+msgid "Call home is on the desktop of the PC."
+msgstr "Bel naar huis staat op het bureaublad van de pc."
+
+msgid "Call home"
+msgstr "Bel naar huis"
+
+msgid "Calling does not work right now. Try restarting the PC."
+msgstr "Bellen lukt nu niet. Start de pc eens opnieuw op."
+
+msgid "Changed"
+msgstr "Gewijzigd"
+
+msgid "Click a day to see only that day."
+msgstr "Klik op een dag om enkel die te zien."
+
+msgid "Click a folder to open it, or tick what you want. You can also drag files onto this window."
+msgstr "Klik op een map om ze te openen, of vink aan wat je wil hebben. Slepen naar dit venster kan ook."
+
+msgid "Click a program to close or block it."
+msgstr "Klik op een programma om het te sluiten of te blokkeren."
+
+msgid "Close full screen"
+msgstr "Sluit volledig scherm"
+
+msgid "Close normally"
+msgstr "Sluit netjes"
+
+msgid "Close"
+msgstr "Sluit"
+
+msgid "Connected"
+msgstr "Verbonden"
+
+msgid "Connecting to {}"
+msgstr "Verbinden met {}"
+
+msgid "Connecting"
+msgstr "Verbinden"
+
+msgid "Control the game"
+msgstr "Bedien het spel zelf"
+
+msgid "Copy to my computer"
+msgstr "Haal naar mijn computer"
+
+msgid "Copy"
+msgstr "Kopieer"
+
+msgid "Correct shape"
+msgstr "Juiste vorm"
+
+msgid "could not get the list of programs"
+msgstr "de lijst van programma's opvragen lukt niet"
+
+msgid "could not save {}"
+msgstr "{} opslaan lukt niet"
+
+msgid "data arrived without a file"
+msgstr "er kwamen gegevens zonder bestand"
+
+msgid "Day"
+msgstr "Dag"
+
+msgid "Dec"
+msgstr "dec"
+
+msgid "Desktop"
+msgstr "Bureaublad"
+
+msgid "Dinner time!"
+msgstr "Komen eten!"
+
+msgid "Documents"
+msgstr "Documenten"
+
+msgid "Does the PC have a new drive or a new code? Then pair it again."
+msgstr "Heeft de pc een nieuwe schijf of een nieuwe code? Koppel dan opnieuw."
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Drive C:"
+msgstr "Schijf C:"
+
+msgid "Enter your child's name."
+msgstr "Vul de naam van je kind in."
+
+msgid "everything else drops to"
+msgstr "zakt al het andere tot"
+
+msgid "Everything on the PC that can make sound right now."
+msgstr "Alles wat nu geluid kan maken op de pc."
+
+msgid "Feb"
+msgstr "feb"
+
+msgid "Files"
+msgstr "Bestanden"
+
+msgid "Fill screen"
+msgstr "Vul het scherm"
+
+msgid "Fill this in in Sidekid on your own computer:\n\n{}\n\nNeed it again later? Open this file again."
+msgstr "Vul dit in Sidekid in, op je eigen computer:\n\n{}\n\nLater nog nodig? Open dit bestand opnieuw."
+
+msgid "for example 192.168.0.24"
+msgstr "bijvoorbeeld 192.168.0.24"
+
+msgid "Force stop"
+msgstr "Stop meteen"
+
+msgid "Friday"
+msgstr "Vrijdag"
+
+msgid "Full screen"
+msgstr "Volledig scherm"
+
+msgid "Game"
+msgstr "Het spel"
+
+msgid "Get log"
+msgstr "Haal op"
+
+msgid "Getting the picture"
+msgstr "Beeld ophalen"
+
+msgid "Give 15 more min"
+msgstr "Geef 15 min extra"
+
+msgid "Give back"
+msgstr "Geef terug"
+
+msgid "Give extra time so {} can keep playing."
+msgstr "Geef extra tijd om {} verder te laten spelen."
+
+msgid "Give extra time to keep playing"
+msgstr "Geef extra tijd om verder te spelen"
+
+msgid "Give the PC back to {}"
+msgstr "Geef de pc terug aan {}"
+
+msgid "Handy when something goes wrong."
+msgstr "Handig als er iets misloopt."
+
+msgid "Hang up"
+msgstr "Hang op"
+
+msgid "Hide Windows itself"
+msgstr "Verberg Windows zelf"
+
+msgid "How loud everything else is while you talk"
+msgstr "Hoe luid al het andere is terwijl jullie praten"
+
+msgid "How loud the game is while you talk"
+msgstr "Hoe luid het spel is terwijl jullie praten"
+
+msgid "I'm wearing headphones"
+msgstr "Ik draag een koptelefoon"
+
+msgid "Jan"
+msgstr "jan"
+
+msgid "Jul"
+msgstr "jul"
+
+msgid "Jun"
+msgstr "jun"
+
+msgid "Keep open"
+msgstr "Hou open"
+
+msgid "Keep the window on top"
+msgstr "Venster bovenaan houden"
+
+msgid "last week"
+msgstr "vorige week"
+
+msgid "Let go to put it in {}"
+msgstr "Laat los om het in {} te zetten"
+
+msgid "Let go to put it on {}'s desktop"
+msgstr "Laat los om het op het bureaublad van {} te zetten"
+
+msgid "Let time end"
+msgstr "Laat stoppen"
+
+msgid "Lock PC"
+msgstr "Vergrendel pc"
+
+msgid "Locked"
+msgstr "Op slot"
+
+msgid "Log of the PC"
+msgstr "Logboek van de pc"
+
+msgid "Looking for the PC"
+msgstr "Zoekt de pc"
+
+msgid "Looking for {}'s PC"
+msgstr "Zoekt de pc van {}"
+
+msgid "Mar"
+msgstr "mrt"
+
+msgid "May"
+msgstr "mei"
+
+msgid "Memory"
+msgstr "Geheugen"
+
+msgid "minute left"
+msgstr "minuut over"
+
+msgid "minute left, until {}"
+msgstr "minuut over, tot {}"
+
+msgid "minutes left"
+msgstr "minuten over"
+
+msgid "minutes left, until {}"
+msgstr "minuten over, tot {}"
+
+msgid "Monday"
+msgstr "Maandag"
+
+msgid "more arrived than announced"
+msgstr "er kwam meer dan afgesproken"
+
+msgid "Move game aside"
+msgstr "Zet het spel opzij"
+
+msgid "Mute me"
+msgstr "Demp mij"
+
+msgid "Mute {}"
+msgstr "Demp {}"
+
+msgid "Mute"
+msgstr "Demp"
+
+msgid "muted"
+msgstr "stil"
+
+msgid "Name and language"
+msgstr "Naam en taal"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Next week"
+msgstr "Volgende week"
+
+msgid "No administrator rights?"
+msgstr "Geen beheerdersrechten?"
+
+msgid "no bedtime"
+msgstr "geen bedtijd"
+
+msgid "No connection"
+msgstr "Geen verbinding"
+
+msgid "no desktop found"
+msgstr "geen bureaublad gevonden"
+
+msgid "no microphone found"
+msgstr "er is geen microfoon gevonden"
+
+msgid "No sound is coming from the microphone on the PC. Is it muted?"
+msgstr "Er komt geen geluid uit de microfoon van de pc. Staat ze gedempt?"
+
+msgid "no speaker or headphones are connected"
+msgstr "er is geen luidspreker of koptelefoon aangesloten"
+
+msgid "no speaker or headphones found"
+msgstr "geen luidspreker of koptelefoon gevonden"
+
+msgid "no start time"
+msgstr "geen beginuur"
+
+msgid "No volumes: {}."
+msgstr "Geen volumes: {}."
+
+msgid "Nobody can answer right now"
+msgstr "Er is nu niemand bereikbaar"
+
+msgid "nobody is signed in on the PC"
+msgstr "er is niemand aangemeld op de pc"
+
+msgid "not enough memory for the clipboard"
+msgstr "geen geheugen voor het klembord"
+
+msgid "Not now"
+msgstr "Nu niet"
+
+msgid "nothing is running"
+msgstr "er is niets bezig"
+
+msgid "Nothing known yet"
+msgstr "Nog niets bekend"
+
+msgid "Nothing open"
+msgstr "Niets open"
+
+msgid "Nothing played yet."
+msgstr "Nog niets gespeeld."
+
+msgid "Nothing played"
+msgstr "Niets gespeeld"
+
+msgid "Nothing running"
+msgstr "Niets bezig"
+
+msgid "Nothing with sound is open right now."
+msgstr "Er is nu niets met geluid open."
+
+msgid "Nov"
+msgstr "nov"
+
+msgid "Oct"
+msgstr "okt"
+
+msgid "Off"
+msgstr "Uit"
+
+msgid "On and off"
+msgstr "Aan en uit"
+
+msgid "On shut down or restart, {} gets 20 seconds to save."
+msgstr "Bij uitzetten en opnieuw starten krijgt {} 20 tellen om te bewaren."
+
+msgid "On their screen: {}"
+msgstr "Staat op het scherm: {}"
+
+msgid "Open sidekid-pc.exe on your child's PC. After installing, it shows a pairing code. You enter it here once."
+msgstr "Open sidekid-pc.exe op de pc van je kind. Na de installatie staat daar een koppelcode. Die vul je hier één keer in."
+
+msgid "Open the window"
+msgstr "Open het venster"
+
+msgid "Open this file in the account of your child, and not as administrator."
+msgstr "Open dit bestand in het account van je kind, en niet als administrator."
+
+msgid "Open window"
+msgstr "Open het venster"
+
+msgid "Pair again"
+msgstr "Koppel opnieuw"
+
+msgid "Pair with your child's PC"
+msgstr "Koppel met de pc van je kind"
+
+msgid "Pair"
+msgstr "Koppel"
+
+msgid "Paired with {}"
+msgstr "Gekoppeld met {}"
+
+msgid "Pairing code"
+msgstr "Koppelcode"
+
+msgid "Pairing code:  {}\nAddress:  {}"
+msgstr "Koppelcode:  {}\nAdres:  {}"
+
+msgid "Pairing"
+msgstr "Koppeling"
+
+msgid "Pause"
+msgstr "Pauzeer"
+
+msgid "Paused"
+msgstr "Pauze"
+
+msgid "PC  •"
+msgstr "Pc  •"
+
+msgid "PC locked"
+msgstr "Pc vergrendeld"
+
+msgid "PC on for"
+msgstr "Pc staat aan"
+
+msgid "PC turned on"
+msgstr "Pc aangezet"
+
+msgid "PC"
+msgstr "Pc"
+
+msgid "Per game"
+msgstr "Per spel"
+
+msgid "Pick a place on the left"
+msgstr "Kies links een plaats"
+
+msgid "Picture while taking over"
+msgstr "Beeld bij overnemen"
+
+msgid "Pictures"
+msgstr "Afbeeldingen"
+
+msgid "play time is on hold"
+msgstr "de speeltijd staat stil"
+
+msgid "Play time is on hold."
+msgstr "De speeltijd staat stil."
+
+msgid "Play time is over"
+msgstr "Je speeltijd is op"
+
+msgid "Play time is up"
+msgstr "De speeltijd is op"
+
+msgid "Play time"
+msgstr "Speeltijd"
+
+msgid "playing sound now"
+msgstr "speelt nu geluid"
+
+msgid "Previous week"
+msgstr "Vorige week"
+
+msgid "Processes"
+msgstr "Processen"
+
+msgid "Processor"
+msgstr "Processor"
+
+msgid "Program"
+msgstr "Programma"
+
+msgid "Programs"
+msgstr "Programma's"
+
+msgid "Put it on the desktop"
+msgstr "Zet het op het bureaublad"
+
+msgid "Put on their screen"
+msgstr "Zet op het scherm"
+
+msgid "Put Sidekid on this PC?\n\nA parent can then see from their own computer what is being played, watch along, send messages, talk, set the play time and take over the PC. Whoever uses this PC can always see it when someone is watching: the eye next to the clock turns red."
+msgstr "Sidekid op deze pc zetten?\n\nEen ouder kan dan vanaf de eigen computer zien wat er gespeeld wordt, meekijken, berichten sturen, praten, de speeltijd instellen en de pc overnemen. Wie deze pc gebruikt, ziet altijd wanneer er iemand meekijkt: het oogje naast de klok wordt rood."
+
+msgid "Put Sidekid on this PC?\n\nThis is the app for you as a parent. It gets a place in the Start menu, and starts together with Windows so your child can call you.\n\nIs this the PC of your child? Then choose No."
+msgstr "Sidekid op deze pc zetten?\n\nDit is de app voor jou als ouder. Ze komt in het startmenu en start samen met Windows, zodat je kind je kan bellen.\n\nIs dit de pc van je kind? Kies dan Nee."
+
+msgid "Put something on their screen"
+msgstr "Zet iets op het scherm"
+
+msgid "Put to sleep"
+msgstr "Laat slapen"
+
+msgid "Quit Sidekid"
+msgstr "Stop Sidekid"
+
+msgid "Remove Sidekid from this PC? The link with your child's PC is forgotten too."
+msgstr "Sidekid van deze pc halen? De koppeling met de pc van je kind wordt ook vergeten."
+
+msgid "Remove Sidekid from this PC?"
+msgstr "Sidekid van deze pc halen?"
+
+msgid "Restart"
+msgstr "Start opnieuw"
+
+msgid "Resume"
+msgstr "Verder spelen"
+
+msgid "Saturday"
+msgstr "Zaterdag"
+
+msgid "Save it for your child's PC"
+msgstr "Bewaar het voor de pc van je kind"
+
+msgid "Save"
+msgstr "Bewaar"
+
+msgid "Saved. Take it to your child's PC, for example on a USB stick, and open it there."
+msgstr "Bewaard. Breng het naar de pc van je kind, bijvoorbeeld op een USB-stick, en open het daar."
+
+msgid "Saving did not work: {}"
+msgstr "Bewaren lukt niet: {}"
+
+msgid "School days like Monday"
+msgstr "Schooldagen zoals maandag"
+
+msgid "Screen"
+msgstr "Scherm"
+
+msgid "Search for a program"
+msgstr "Zoek een programma"
+
+msgid "See you tomorrow!"
+msgstr "Tot morgen!"
+
+msgid "Select {}"
+msgstr "Kies {}"
+
+msgid "Send a file"
+msgstr "Stuur een bestand"
+
+msgid "Send to {}"
+msgstr "Stuur naar {}"
+
+msgid "Send"
+msgstr "Stuur"
+
+msgid "Sep"
+msgstr "sep"
+
+msgid "Sharpest picture"
+msgstr "Zo scherp mogelijk"
+
+msgid "Show in Finder"
+msgstr "Toon in Finder"
+
+msgid "Show in folder"
+msgstr "Toon in de map"
+
+msgid "Show Windows too"
+msgstr "Toon ook Windows zelf"
+
+msgid "Shows up big on their screen"
+msgstr "Verschijnt groot op het scherm"
+
+msgid "Shut down"
+msgstr "Zet uit"
+
+msgid "Sidekid is not running"
+msgstr "Sidekid draait niet"
+
+msgid "Sidekid is on this PC.\n\n{}\n\nYes: update to this version\nNo: remove it from this PC\nCancel: do nothing"
+msgstr "Sidekid staat op deze pc.\n\n{}\n\nJa: bijwerken naar deze versie\nNee: van deze pc verwijderen\nAnnuleren: niets doen"
+
+msgid "Sidekid is ready. Now open this file once more. Then you see the pairing code for your own computer."
+msgstr "Sidekid staat klaar. Open dit bestand nu nog eens. Dan zie je de koppelcode voor je eigen computer."
+
+msgid "Sidekid is ready. Restart the PC once."
+msgstr "Sidekid staat klaar. Start de pc één keer opnieuw op."
+
+msgid "Sidekid is running."
+msgstr "Sidekid draait."
+
+msgid "Sidekid is still open. Close it and try again."
+msgstr "Sidekid staat nog open. Sluit het en probeer opnieuw."
+
+msgid "Sidekid was removed from this PC."
+msgstr "Sidekid is van deze pc verwijderd."
+
+msgid "since {}"
+msgstr "sinds {}"
+
+msgid "Size"
+msgstr "Grootte"
+
+msgid "Sleep well!"
+msgstr "Slaap lekker!"
+
+msgid "Smooth on weak wifi"
+msgstr "Vlot op zwakke wifi"
+
+msgid "Someone at home is with you now"
+msgstr "Er is nu iemand van thuis bij je"
+
+msgid "Someone else is already controlling the PC."
+msgstr "Iemand anders bedient de pc al."
+
+msgid "Someone else is already talking to {}."
+msgstr "Iemand anders praat al met {}."
+
+msgid "Someone is using your PC"
+msgstr "Je pc wordt even overgenomen"
+
+msgid "Someone is watching"
+msgstr "Er kijkt iemand mee"
+
+msgid "something else had already started"
+msgstr "er begon al iets anders"
+
+msgid "something else was started"
+msgstr "er begon iets anders"
+
+msgid "Sound"
+msgstr "Geluid"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Steam (web windows)"
+msgstr "Steam (webvensters)"
+
+msgid "Stop keeping the window on top"
+msgstr "Venster niet meer bovenaan houden"
+
+msgid "Stop"
+msgstr "Stop"
+
+msgid "stopped"
+msgstr "gestopt"
+
+msgid "Stopped. Whatever was fully copied is still there."
+msgstr "Gestopt. Wat al volledig over was, staat er nog."
+
+msgid "Stops at"
+msgstr "Stopt om"
+
+msgid "Sunday like Saturday"
+msgstr "Zondag zoals zaterdag"
+
+msgid "Sunday"
+msgstr "Zondag"
+
+msgid "Sure? Click again"
+msgstr "Zeker? Klik nog eens"
+
+msgid "Take a break"
+msgstr "Even pauze"
+
+msgid "Take over in full screen"
+msgstr "Neem over op volledig scherm"
+
+msgid "Take over the PC"
+msgstr "Neem de pc over"
+
+msgid "Take over"
+msgstr "Neem over"
+
+msgid "Talk to {}"
+msgstr "Praat met {}"
+
+msgid "Talk with home"
+msgstr "Praat met thuis"
+
+msgid "Talk"
+msgstr "Praat"
+
+msgid "Task Manager"
+msgstr "Taakbeheer"
+
+msgid "Task view"
+msgstr "Vensters"
+
+msgid "That did not work."
+msgstr "Dat lukte niet."
+
+msgid "That did not work: {}"
+msgstr "Dat lukt niet: {}"
+
+msgid "That did not work: {}."
+msgstr "Dat lukte niet: {}."
+
+msgid "that folder no longer exists"
+msgstr "die map bestaat niet meer"
+
+msgid "that is not a file or folder"
+msgstr "dat is geen bestand of map"
+
+msgid "that is too much text for the clipboard"
+msgstr "dat is te veel tekst voor het klembord"
+
+msgid "That is {}. Fetch something that big from the Files tab."
+msgstr "Dat is {}. Haal zoiets groots op via het tabblad Bestanden."
+
+msgid "that path is not allowed"
+msgstr "dat pad is niet toegelaten"
+
+msgid "The address {} does not exist"
+msgstr "Het adres {} bestaat niet"
+
+msgid "The call dropped."
+msgstr "Het gesprek viel weg."
+
+msgid "The character '{}' does not belong in a pairing code."
+msgstr "Het teken '{}' hoort niet in een koppelcode."
+
+msgid "the clipboard cannot be read"
+msgstr "het klembord is niet leesbaar"
+
+msgid "the clipboard is busy"
+msgstr "het klembord is bezet"
+
+msgid "the clipboard of the PC is not cooperating"
+msgstr "het klembord van de pc werkt niet mee"
+
+msgid "The code has {} characters, this one has {}."
+msgstr "De code telt {} tekens, dit zijn er {}."
+
+msgid "the connection dropped"
+msgstr "de verbinding viel weg"
+
+msgid "The connection dropped. Whatever was fully copied is still there."
+msgstr "De verbinding viel weg. Wat al volledig over was, staat er nog."
+
+msgid "the connection is gone"
+msgstr "de verbinding is weg"
+
+msgid "The connection was lost"
+msgstr "De verbinding is weggevallen"
+
+msgid "the folder {} cannot be used"
+msgstr "de map {} is niet bruikbaar"
+
+msgid "the folder {} will not open"
+msgstr "de map {} gaat niet open"
+
+msgid "The game"
+msgstr "Het spel"
+
+msgid "the microphone will not open"
+msgstr "de microfoon gaat niet open"
+
+msgid "The new version is on its way to the PC."
+msgstr "De nieuwe versie gaat naar de pc."
+
+msgid "the other side stopped responding"
+msgstr "de andere kant antwoordt niet meer"
+
+msgid "The pairing code is wrong, or this is a different PC."
+msgstr "De koppelcode klopt niet, of dit is een andere pc."
+
+msgid "The PC can't be reached. Waking only works with a network cable and if the PC allows it."
+msgstr "De pc is niet bereikbaar. Wekken lukt alleen met een netwerkkabel en als de pc het toelaat."
+
+msgid "The PC cannot be reached right now."
+msgstr "De pc is nu niet bereikbaar."
+
+msgid "The PC does not know this yet. Update it first."
+msgstr "De pc kent dit nog niet. Werk hem eerst bij."
+
+msgid "The PC gives a strange answer"
+msgstr "De pc antwoordt vreemd"
+
+msgid "The PC has {}. This app contains {}."
+msgstr "Op de pc staat {}. In deze app zit {}."
+
+msgid "the PC installs it by itself within half an hour"
+msgstr "de pc installeert het vanzelf binnen het halfuur"
+
+msgid "The PC is going to sleep."
+msgstr "De pc gaat slapen."
+
+msgid "The PC is installing the new version and will be right back."
+msgstr "De pc installeert de nieuwe versie en komt zo terug."
+
+msgid "The PC is locked"
+msgstr "De pc is op slot"
+
+msgid "The PC is off or not on this network"
+msgstr "De pc staat uit of is niet op dit netwerk"
+
+msgid "The PC is on"
+msgstr "De pc staat aan"
+
+msgid "The PC is up to date: {}. This app: {}."
+msgstr "De pc is bij: {}. Deze app: {}."
+
+msgid "The PC restarts in 20 seconds."
+msgstr "De pc start over 20 tellen opnieuw op."
+
+msgid "The PC turns off in 20 seconds."
+msgstr "De pc gaat over 20 tellen uit."
+
+msgid "The picture will be back in a moment."
+msgstr "Het beeld komt zo terug."
+
+msgid "the public key is not valid"
+msgstr "de openbare sleutel klopt niet"
+
+msgid "the signature is damaged"
+msgstr "de handtekening is beschadigd"
+
+msgid "the signature is not correct"
+msgstr "de handtekening klopt niet"
+
+msgid "the sound did not start"
+msgstr "het geluid startte niet"
+
+msgid "The sound of the PC was off or very quiet. It is on now, at {} %, so {} can hear you."
+msgstr "Het geluid van de pc stond uit of heel stil. Het staat nu aan, op {} %, zodat {} je hoort."
+
+msgid "the sound of Windows is not responding"
+msgstr "het geluid van Windows antwoordt niet"
+
+msgid "The sound on the PC does not start: {}."
+msgstr "Het geluid op de pc start niet: {}."
+
+msgid "The sound on your computer does not start: {}."
+msgstr "Het geluid op je computer start niet: {}."
+
+msgid "the speaker does not report its settings"
+msgstr "de luidspreker geeft geen instellingen"
+
+msgid "The update did not work: {}."
+msgstr "Bijwerken lukt niet: {}."
+
+msgid "the version of {}"
+msgstr "de versie van {}"
+
+msgid "there is no text on the clipboard"
+msgstr "er staat geen tekst op het klembord"
+
+msgid "there is no transfer"
+msgstr "geen overdracht"
+
+msgid "there is no video stream"
+msgstr "geen videostroom"
+
+msgid "there is nothing to send"
+msgstr "er is niets om te versturen"
+
+msgid "These are the first {} of {}."
+msgstr "Dit zijn de eerste {} van {}."
+
+msgid "This folder is empty."
+msgstr "Deze map is leeg."
+
+msgid "This folder no longer exists."
+msgstr "Deze map bestaat niet meer."
+
+msgid "This folder will not open."
+msgstr "Deze map gaat niet open."
+
+msgid "This is a secure screen of Windows. Read it carefully before you click Yes."
+msgstr "Dit is een beveiligd scherm van Windows. Lees goed wat er staat voor je op Ja klikt."
+
+msgid "this version does not accept updates"
+msgstr "deze versie aanvaardt geen bijwerkingen"
+
+msgid "this version is not newer"
+msgstr "deze versie is niet nieuwer"
+
+msgid "this week"
+msgstr "deze week"
+
+msgid "Thursday"
+msgstr "Donderdag"
+
+msgid "Time is up"
+msgstr "Tijd op"
+
+msgid "Time to stop"
+msgstr "Tijd om te stoppen"
+
+msgid "Time's up"
+msgstr "Tijd op"
+
+msgid "Times"
+msgstr "Tijden"
+
+msgid "Today {}"
+msgstr "Vandaag {}"
+
+msgid "Today {}, until {}"
+msgstr "Vandaag {}, tot {}"
+
+msgid "today"
+msgstr "vandaag"
+
+msgid "Today"
+msgstr "Vandaag"
+
+msgid "Tuesday"
+msgstr "Dinsdag"
+
+msgid "Turn on vacation"
+msgstr "Zet vakantie aan"
+
+msgid "Type a message"
+msgstr "Typ een bericht"
+
+msgid "unknown audio format {}"
+msgstr "onbekend geluidsformaat {}"
+
+msgid "Unlock"
+msgstr "Ontgrendel"
+
+msgid "Unmute me"
+msgstr "Zet mij weer aan"
+
+msgid "Unmute {}"
+msgstr "Zet {} aan"
+
+msgid "Unmute"
+msgstr "Zet aan"
+
+msgid "Update Sidekid on this PC to this version?"
+msgstr "Sidekid op deze pc bijwerken naar deze versie?"
+
+msgid "Update the PC"
+msgstr "Werk de pc bij"
+
+msgid "Vacation is on"
+msgstr "Vakantie staat aan"
+
+msgid "vacation: like Saturday"
+msgstr "vakantie: zoals zaterdag"
+
+msgid "Version"
+msgstr "Versie"
+
+msgid "Videos"
+msgstr "Video's"
+
+msgid "Volume of {}"
+msgstr "Volume van {}"
+
+msgid "Wait a little"
+msgstr "Nog even wachten"
+
+msgid "Wake signal sent. This can take a minute."
+msgstr "Weksignaal verstuurd. Dat kan een minuut duren."
+
+msgid "Wake the PC"
+msgstr "Wek de pc"
+
+msgid "Waking did not work: {}"
+msgstr "Wekken lukt niet: {}"
+
+msgid "Waking only works after the PC has been connected once."
+msgstr "Wekken kan pas als de pc één keer verbonden was."
+
+msgid "Wednesday"
+msgstr "Woensdag"
+
+msgid "week of {} to {}"
+msgstr "week van {} tot {}"
+
+msgid "Week"
+msgstr "Week"
+
+msgid "What's your child's name?"
+msgstr "Hoe heet je kind?"
+
+msgid "While you only watch, the picture stays small and calm, so {} won't notice a thing."
+msgstr "Als je enkel meekijkt, blijft het beeld altijd klein en rustig, zodat {} er niets van merkt."
+
+msgid "While you talk"
+msgstr "Terwijl jullie praten"
+
+msgid "while you talk, the sound of the PC stays on"
+msgstr "zolang jullie praten, blijft het geluid van de pc aan"
+
+msgid "Whole PC"
+msgstr "Heel de pc"
+
+msgid "Windows did not give permission."
+msgstr "Windows gaf geen toestemming."
+
+msgid "Windows does not allow a shortcut on the desktop"
+msgstr "Windows laat geen snelkoppeling op het bureaublad toe"
+
+msgid "Windows does not allow clicks here: a window with administrator rights is in front."
+msgstr "Windows laat klikken hier niet toe: er staat een venster met beheerdersrechten vooraan."
+
+msgid "Windows does not allow stopping {}"
+msgstr "Windows laat niet toe om {} te stoppen"
+
+msgid "Windows is blocking the microphone. Turn it on in Settings, Privacy & security, Microphone, also for desktop apps."
+msgstr "Windows houdt de microfoon tegen. Zet ze aan bij Instellingen, Privacy en beveiliging, Microfoon, ook voor bureaublad-apps."
+
+msgid "Windows is showing a secure screen. Click Yes or No on the PC itself."
+msgstr "Windows toont een beveiligd scherm. Klik op de pc zelf op Ja of Nee."
+
+msgid "Windows is showing a secure screen. Take over the PC to see it."
+msgstr "Windows toont een beveiligd scherm. Neem de pc over om het te zien."
+
+msgid "Windows is showing a secure screen. The picture is on its way."
+msgstr "Windows toont een beveiligd scherm. Het beeld komt eraan."
+
+msgid "Windows sounds"
+msgstr "Geluidjes van Windows"
+
+msgid "wrong pairing code"
+msgstr "verkeerde koppelcode"
+
+msgid "You are calling home"
+msgstr "Je belt naar huis"
+
+msgid "You are controlling {}'s PC"
+msgstr "Jij bedient de pc van {}"
+
+msgid "You are not allowed to open this folder."
+msgstr "Deze map mag je niet openen."
+
+msgid "You are not watching right now. Click here to watch again."
+msgstr "Je kijkt nu niet mee. Klik hier om verder te kijken."
+
+msgid "You are talking with {}  {}"
+msgstr "Je praat met {}  {}"
+
+msgid "You are talking with {}"
+msgstr "Je praat met {}"
+
+msgid "You can hear {}, but {} cannot hear you: {}."
+msgstr "Jij hoort {}, maar {} jou niet: {}."
+
+msgid "You can play from {}."
+msgstr "Je mag spelen vanaf {}."
+
+msgid "You sent: {}"
+msgstr "Jij stuurde: {}"
+
+msgid "You're controlling the PC"
+msgstr "Jij bedient de pc"
+
+msgid "You're controlling the PC. Click in the picture and just type. Ctrl+Alt+End opens Task Manager."
+msgstr "Jij bedient de pc. Klik in het beeld en typ gewoon. Ctrl+Alt+End opent Taakbeheer."
+
+msgid "You're controlling the PC. Click in the picture and just type. ⌘ works as Ctrl, ⌥ as Alt. ⌃⌥⌫ opens Task Manager."
+msgstr "Jij bedient de pc. Klik in het beeld en typ gewoon. ⌘ werkt als Ctrl, ⌥ als Alt. ⌃⌥⌫ opent Taakbeheer."
+
+msgid "You're talking, so everything is quieter for now. Below is how it will be set afterwards."
+msgstr "Jullie praten, dus alles staat nu tijdelijk stiller. Hieronder zie je hoe het daarna weer staat."
+
+msgid "You're watching"
+msgstr "Je kijkt mee"
+
+msgid "You're watching, the game won't notice"
+msgstr "Je kijkt mee, het spel merkt er niets van"
+
+msgid "Your Mac is blocking the microphone. Turn on Sidekid in System Settings, Privacy & Security, Microphone."
+msgstr "Je Mac houdt je microfoon tegen. Zet Sidekid aan bij Systeeminstellingen, Privacy en beveiliging, Microfoon."
+
+msgid "Your microphone is on"
+msgstr "Je microfoon staat aan"
+
+msgid "Your play time waits for you."
+msgstr "Je speeltijd staat stil."
+
+msgid "{}  ·  blocked"
+msgstr "{}  ·  geblokkeerd"
+
+msgid "{} asks for more time"
+msgstr "{} vraagt meer tijd"
+
+msgid "{} can call you with the green phone. Is it gone? Put it back."
+msgstr "{} kan jou bellen met het groene telefoontje. Is het weg? Zet het terug."
+
+msgid "{} can hear you, but you cannot hear them: {}."
+msgstr "{} hoort jou, maar omgekeerd komt er niets door: {}."
+
+msgid "{} can only go on once you unlock."
+msgstr "{} kan pas verder als jij ontgrendelt."
+
+msgid "{} cannot be read"
+msgstr "{} is niet leesbaar"
+
+msgid "{} changed while it was being copied"
+msgstr "{} veranderde tijdens het kopiëren"
+
+msgid "{} end"
+msgstr "{} einde"
+
+msgid "{} files"
+msgstr "{} bestanden"
+
+msgid "{} free of {} GB"
+msgstr "{} vrij van {} GB"
+
+msgid "{} GB free"
+msgstr "{} GB vrij"
+
+msgid "{} gets a message 10, 5 and 1 minutes before the end. If you give extra minutes, bedtime also moves for that one time."
+msgstr "{} krijgt een bericht op 10, 5 en 1 minuut voor het einde. Geef je extra minuten, dan schuift ook de bedtijd voor die ene keer op."
+
+msgid "{} h {}"
+msgstr "{} u {}"
+
+msgid "{} h"
+msgstr "{} u"
+
+msgid "{} has 1 minute left"
+msgstr "{} heeft nog 1 minuut"
+
+msgid "{} has been copied: paste it wherever you like."
+msgstr "{} is gekopieerd: plak het waar je wil."
+
+msgid "{} has been pasted."
+msgstr "{} is geplakt."
+
+msgid "{} has been stopped."
+msgstr "{} is gestopt."
+
+msgid "{} has no window to close; use Stop now"
+msgstr "{} heeft geen venster om te sluiten; gebruik Stop meteen"
+
+msgid "{} has {} minutes left"
+msgstr "{} heeft nog {} minuten"
+
+msgid "{} is allowed again."
+msgstr "{} mag weer."
+
+msgid "{} is blocked."
+msgstr "{} is geblokkeerd."
+
+msgid "{} is calling"
+msgstr "{} belt"
+
+msgid "{} is closing."
+msgstr "{} wordt gesloten."
+
+msgid "{} is in Downloads, in the Sidekid folder."
+msgstr "{} staat in Downloads, map Sidekid."
+
+msgid "{} is in {}"
+msgstr "{} zit in {}"
+
+msgid "{} is in {}. The game stays as it is until you choose."
+msgstr "{} zit in {}. Het spel blijft gewoon staan tot jij kiest."
+
+msgid "{} is no longer making sound"
+msgstr "{} maakt geen geluid meer"
+
+msgid "{} is no longer running"
+msgstr "{} draait niet meer"
+
+msgid "{} is not allowed now"
+msgstr "{} mag nu niet"
+
+msgid "{} is not making any sound any more"
+msgstr "{} maakt geen geluid meer"
+
+msgid "{} is on the PC."
+msgstr "{} staat op de pc."
+
+msgid "{} is part of Windows and cannot be blocked"
+msgstr "{} hoort bij Windows en kan je niet blokkeren"
+
+msgid "{} is part of Windows and stays running"
+msgstr "{} hoort bij Windows en blijft staan"
+
+msgid "{} is part of Windows and stays."
+msgstr "{} hoort bij Windows en blijft staan."
+
+msgid "{} is part of Windows"
+msgstr "{} hoort bij Windows"
+
+msgid "{} is paused"
+msgstr "{} heeft pauze"
+
+msgid "{} is playing in full screen. They heard a sound and will see your message when they leave the game."
+msgstr "{} speelt op volledig scherm. Er klonk een geluidje, en je bericht verschijnt zodra het spel het scherm loslaat."
+
+msgid "{} is playing {}"
+msgstr "{} speelt {}"
+
+msgid "{} items are in Downloads, in the Sidekid folder."
+msgstr "{} dingen staan in Downloads, map Sidekid."
+
+msgid "{} items are on the PC."
+msgstr "{} dingen staan op de pc."
+
+msgid "{} items have been copied: paste them wherever you like."
+msgstr "{} dingen zijn gekopieerd: plak ze waar je wil."
+
+msgid "{} items have been pasted."
+msgstr "{} dingen zijn geplakt."
+
+msgid "{} items"
+msgstr "{} dingen"
+
+msgid "{} min left"
+msgstr "Nog {} min"
+
+msgid "{} min left, playing {}"
+msgstr "Nog {} min, speelt {}"
+
+msgid "{} min left, until {}"
+msgstr "Nog {} min, tot {}"
+
+msgid "{} min of play time left"
+msgstr "Nog {} min speeltijd"
+
+msgid "{} min still to play"
+msgstr "Nog {} min te goed"
+
+msgid "{} min"
+msgstr "{} min"
+
+msgid "{} minutes left"
+msgstr "Nog {} minuten"
+
+msgid "{} of {} GB"
+msgstr "{} van {} GB"
+
+msgid "{} of {} played"
+msgstr "Al {} gespeeld van {}"
+
+msgid "{} on its way to {}"
+msgstr "{} naar {}"
+
+msgid "{} play time"
+msgstr "{} speeltijd"
+
+msgid "{} selected"
+msgstr "{} gekozen"
+
+msgid "{} start"
+msgstr "{} begin"
+
+msgid "{} stops at {}. {} already got a nudge."
+msgstr "{} stopt om {}. {} heeft al een seintje gekregen."
+
+msgid "{} to your computer"
+msgstr "{} naar je computer"
+
+msgid "{} will not move aside. Ask {} to close it."
+msgstr "{} laat zich niet opzij zetten. Vraag {} om het te sluiten."
+
+msgid "{}%"
+msgstr "{} %"
+
+msgid "{}'s PC is locked"
+msgstr "De pc van {} is vergrendeld"
+
+msgid "{}'s screen"
+msgstr "Het scherm van {}"
+
+msgid "{}, still running"
+msgstr "{}, bezig"
+
+msgid "{}: earlier or less"
+msgstr "{} vroeger of minder"
+
+msgid "{}: later or more"
+msgstr "{} later of meer"
+
+msgid "{}: {} of {}"
+msgstr "{}: {} van {}"
+
+msgid "{}: {} of {}, 1 second left"
+msgstr "{}: {} van {}, nog 1 tel"
+
+msgid "{}: {} of {}, {} min left"
+msgstr "{}: {} van {}, nog {} min"
+
+msgid "{}: {} of {}, {} seconds left"
+msgstr "{}: {} van {}, nog {} tellen"
+
+msgid "‹ Back"
+msgstr "‹ Terug"
+
+msgid "− 15 min"
+msgstr "− 15 min"
+
+msgid "✓ I'm wearing headphones"
+msgstr "✓ Ik draag een koptelefoon"
+
+msgid "✓ Stays open"
+msgstr "✓ Blijft open"

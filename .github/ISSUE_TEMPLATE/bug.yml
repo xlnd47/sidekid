@@ -1,0 +1,25 @@
+name: Something does not work
+description: Tell what went wrong
+body:
+  - type: markdown
+    attributes:
+      value: Found something that can be abused? Please read SECURITY.md instead of posting it here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Of Sidekid (PC tab), and of macOS or Windows on both sides
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log of the PC
+      description: Tab PC, Get log, Copy. Remove names you do not want to share.
+      render: text

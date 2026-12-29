@@ -1,0 +1,9 @@
+/target
+/dist
+.DS_Store
+# Never in the repository: the key that signs updates.
+/key*
+*.key
+*.bin
+/shots
+*.p12

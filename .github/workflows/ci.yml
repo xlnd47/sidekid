@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Tests on Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked --no-fail-fast -p sidekid-parent -p sidekid-pc -p sidekid-proto -p sidekid-files -p sidekid-voice -p sidekid-lang
+      # The codec as in the ready-made downloads: really from Cisco.
+      - run: cargo test --locked -p sidekid-codec --no-default-features --features cisco
+        if: always()
+
+  windows-for-real:
+    name: Installing and using it on Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # An old and a new version, signed with a key that only exists here, and a new one signed by someone else.
+      - name: Build two versions
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo build --locked -p sidekid-sign
+          $sign = 'target\debug\sidekid-sign.exe'
+          & $sign new-key key.ours; & $sign new-key key.theirs
+          $env:SIDEKID_PUBLIC_KEY = & $sign public-key key.ours
+          foreach ($build in 100, 200) {
+            $env:SIDEKID_BUILD = $build
+            cargo build --locked -p sidekid-pc
+            Copy-Item target\debug\sidekid-pc.exe "sidekid-$build.exe"
+          }
+          & $sign sign key.ours 200 sidekid-200.exe good.bin
+          & $sign sign key.theirs 200 sidekid-200.exe fake.bin
+      - name: Build the app of the parent
+        run: cargo build --locked -p sidekid-parent
+        env:
+          SIDEKID_CHILD_APP: ${{ github.workspace }}\good.bin
+      - name: Install, update, try a standard account and remove it, for real
+        run: pwsh tools/test-install.ps1 -Exe sidekid-100.exe -New sidekid-200.exe -Good good.bin -Fake fake.bin
+        timeout-minutes: 12
+      - name: Try the app of the parent, for real
+        if: always()
+        run: pwsh tools/try-parent.ps1 -Parent target\debug\Sidekid.exe -Child sidekid-200.exe -Shots shots
+        timeout-minutes: 12
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: parent-on-windows
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 5
+
+  windows-build:
+    name: Building it on Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: choco install nasm --yes --no-progress
+      # In the PowerShell that every Windows has. With a throwaway key, so it is not a release.
+      - run: powershell -ExecutionPolicy Bypass -File build.ps1
+        env:
+          SIDEKID_KEY: ${{ runner.temp }}\key
+          SIDEKID_BUILD: "1"
+
+  mac:
+    name: Tests and build on macOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install mingw-w64 nasm
+      - run: rustup target add x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked --no-fail-fast --workspace
+      - run: cargo test --locked -p sidekid-codec --no-default-features --features cisco
+      # With a throwaway key: this shows that everything still fits together. It is not a release.
+      - run: ./build.sh release
+        env:
+          SIDEKID_KEY: ${{ runner.temp }}/key
+          SIDEKID_BUILD: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-build-not-a-release
+          path: dist/download
+          retention-days: 5
+
+  download-on-windows:
+    name: The download for Windows
+    needs: mac
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-build-not-a-release
+          path: download
+      - name: Does Windows Defender object?
+        run: |
+          $scan = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Select-Object -Last 1
+          & $scan -SignatureUpdate
+          & $scan -Scan -ScanType 3 -File (Resolve-Path download).Path -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw 'not ok: Windows Defender objects, or could not look' }
+          Write-Host 'ok: Windows Defender does not object'
+        timeout-minutes: 8
+      - run: >
+          pwsh tools/try-parent.ps1 -Download -Shots shots
+          -Parent download\Sidekid-for-parents-Windows.exe -Child download\Sidekid-for-your-child.exe
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: download-on-windows
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 5
+
+  download-on-intel-mac:
+    name: The download for a Mac with Intel
+    needs: mac
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-build-not-a-release
+          path: download
+      - name: Open the app and let it fetch the codec
+        run: |
+          (cd download && shasum -a 256 -c SHA256SUMS.txt)
+          hdiutil attach -quiet -mountpoint "$RUNNER_TEMP/disk" download/Sidekid-for-parents-Mac.dmg
+          ditto "$RUNNER_TEMP/disk/Sidekid.app" "$RUNNER_TEMP/Sidekid.app"
+          codesign --verify --strict "$RUNNER_TEMP/Sidekid.app"
+          export SIDEKID_DIR="$RUNNER_TEMP/settings"
+          "$RUNNER_TEMP/Sidekid.app/Contents/MacOS/Sidekid" & app=$!
+          sleep 20
+          kill -0 $app
+          test -f "$SIDEKID_DIR/libopenh264-2.7.0-mac-x64.dylib"
+          kill $app
+      - run: cargo test --locked -p sidekid-codec --no-default-features --features cisco

@@ -1,0 +1,12 @@
+[package]
+name = "sidekid-files"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sidekid-lang.workspace = true
+sidekid-proto.workspace = true
+anyhow.workspace = true

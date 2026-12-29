@@ -1,0 +1,1558 @@
+// The windows of the Mac app: the main window, the panel under the menu bar, the nudge and the ringing call.
+
+export struct LanguageRow { code: string, name: string }
+export struct EventRow { time: string, what: string, dur: string }
+export struct ProcRow { exe: string, name: string, title: string, count: string, cpu: string, mem: string, system: bool, blocked: bool, busy: bool }
+
+export struct DayRow { name: string, limit: string, from: string, to: string, today: bool, dim: bool }
+export struct Seg { part: float, shade: color }
+export struct Bar { name: string, date: string, total: string, segs: [Seg], height: float, today: bool, chosen: bool, label: string }
+export struct GameRow { name: string, time: string, part: float, shade: color }
+
+export struct PlaceRow { name: string, path: string, note: string, here: bool, tight: bool }
+export struct VolumeRow { exe: string, name: string, percent: int, silent: bool, playing: bool }
+export struct FileRow { name: string, path: string, dir: bool, size: string, date: string, picked: bool }
+
+export global App {
+    in property <bool> paired: true;
+    in property <bool> connected;
+    in property <bool> searching;
+    in property <string> link-text: @tr("Looking for the PC");
+    in property <string> pair-error;
+    // On a Mac or on Windows: some keys and words are different.
+    // Only filled in if the codec comes from Cisco; then this text has to be next to the button to turn it off.
+    in property <string> codec-credit;
+    in property <bool> picture-on: true;
+    in property <bool> has-licences;
+    callback set-picture(bool);
+    callback show-licences();
+    in property <bool> on-mac: true;
+    // How high the main window is, so its parts can make room for each other.
+    in-out property <length> window-height: 900px;
+    // The program for the pc of the child came along, and you can save it.
+    in property <bool> has-child-app;
+    in property <string> saved-line;
+    // The name of the child, and the languages to choose from.
+    in property <string> child;
+    in property <string> language: "en";
+    in property <[LanguageRow]> languages;
+
+    in property <string> headline: @tr("Connecting");
+    in property <string> subline;
+    in property <string> app-name: @tr("Nothing open");
+    in property <int> left-min;
+    in property <string> left-text: "–";
+    in property <string> left-line;
+    in property <string> short-line;
+    in property <string> played-line;
+    in property <float> used;
+    // 0 = busy, 1 = paused, 2 = locked, 3 = time is up
+    in property <int> state;
+    in property <image> frame;
+    in property <bool> has-frame;
+    in property <string> frame-note;
+    in property <[EventRow]> events;
+    in property <string> sent;
+    in property <string> nudge-line;
+    in property <string> ask-line;
+    // 0 = screen, 1 = processes, 2 = times, 3 = week, 4 = pc, 5 = files, 6 = sound
+    in-out property <int> tab;
+    in property <bool> full;
+    // As the pc shows it; same order as `Cursor` in sidekid-proto.
+    in property <int> cursor;
+    in-out property <bool> sharp: true;
+    in property <string> toast;
+
+    in property <[ProcRow]> procs;
+    in property <string> cpu-text: "–";
+    in property <float> cpu-part;
+    in property <string> mem-text: "–";
+    in property <float> mem-part;
+    in property <string> disk-text: "–";
+    in property <float> disk-part;
+    in property <string> up-text: "–";
+    in-out property <string> chosen;
+    in property <string> chosen-name;
+    in property <bool> chosen-system;
+    in property <bool> chosen-blocked;
+    in property <bool> chosen-runs;
+    in-out property <bool> all-procs;
+
+    in property <string> pc-name;
+    in property <string> version-line;
+    in property <bool> can-update;
+    in property <string> update-line;
+    in property <bool> can-wake;
+    in property <string> log-text;
+
+    in property <string> today-line;
+    in property <[DayRow]> days;
+    in property <bool> vacation;
+
+    in property <[Bar]> bars;
+    in property <[string]> scale;
+    in property <string> week-title;
+    in property <string> week-total;
+    in property <string> week-note;
+    in property <[GameRow]> games;
+    in property <string> games-title;
+    in property <bool> week-later;
+    in property <bool> week-earlier;
+
+    // 0 = no call, 1 = connecting, 2 = in a call
+    in property <int> call;
+    in property <string> call-line;
+    in property <string> call-note;
+    in property <bool> child-speaks;
+    in property <bool> muted;
+    in property <bool> headphones;
+
+    in property <[PlaceRow]> places;
+    in property <[FileRow]> files;
+    in property <string> folder;
+    in property <string> folder-note;
+    in property <bool> folder-up;
+    in property <string> picked-line;
+    in property <bool> any-picked;
+    // A file is being dragged over the window.
+    in property <bool> dropping;
+    in property <string> drop-line;
+    in property <bool> job;
+    in property <string> job-line;
+    in property <float> job-part;
+    in property <string> job-done;
+    in property <bool> job-reveal;
+
+    in property <string> sound-device;
+    in property <string> sound-note;
+    in property <int> master;
+    in property <bool> master-silent;
+    in property <[VolumeRow]> volumes;
+    // The percentage everything else drops to while you talk.
+    in property <int> duck: 20;
+    in property <bool> ducked;
+    // A slider is being dragged: news from the pc must not move it then.
+    in-out property <bool> sliding;
+
+    // Full screen: stretch the picture into the corners, or keep its shape with black bars.
+    in property <bool> fill: true;
+    // How much the camera notch takes up at the top of the screen.
+    in property <length> notch;
+    // The window stays on top and the picture keeps running.
+    in property <bool> pinned;
+
+    // You are controlling the pc.
+    in property <bool> control;
+    in property <string> control-note;
+    // The game the child is in while you take over; empty if none is in front.
+    in property <string> game;
+    in property <bool> game-playable;
+    in property <bool> game-playing;
+
+    callback add-minutes(int);
+    callback say(string);
+    callback toggle-pause();
+    callback toggle-lock();
+    // code, address, name of the child
+    callback pair(string, string, string);
+    callback open-window();
+    callback close-nudge();
+    // Minutes, or 0 for not now.
+    callback answer(int);
+    // 0 = desktop, 1 = Start, 2 = task view, 3 = Task Manager
+    callback shell(int);
+    callback toggle-fill();
+    callback toggle-pin();
+    callback open-folder(string);
+    callback folder-back();
+    callback pick-file(string);
+    callback fetch-picked();
+    callback choose-files();
+    // program (empty means the whole pc), percentage, muted
+    callback set-volume(string, int, bool);
+    callback set-duck(int);
+    callback stop-job();
+    callback reveal-job();
+    callback close-job();
+    // day, what (0 play time, 1 from, 2 to), step (-1 or 1)
+    callback change-day(int, int, int);
+    // 0 = school days like Monday, 1 = Sunday like Saturday
+    callback copy-days(int);
+    callback set-vacation(bool);
+    callback week-step(int);
+    callback choose-day(int);
+    callback toggle-call();
+    callback toggle-mute();
+    callback toggle-headphones();
+    callback close-ring();
+    callback toggle-control();
+    callback game-aside();
+    callback game-play(bool);
+    // kind: 0 move, 1 press, 2 release; position from 0 to 1; button: 0 left, 1 middle, 2 right
+    // and the aspect ratio of the box that holds the picture
+    callback pointer(int, float, float, int, float);
+    callback toggle-full();
+    callback set-quality(bool);
+    callback tab-changed();
+    callback search(string);
+    callback choose(string);
+    // 0 = close normally, 1 = force stop, 2 = block or allow again
+    callback process-action(int);
+    // 0 = shut down, 1 = restart, 2 = sleep, 3 = wake
+    callback power(int);
+    callback update-pc();
+    callback pair-again();
+    callback save-child-app();
+    callback rename(string);
+    callback set-language(string);
+    callback put-shortcut();
+    callback get-log();
+    callback copy-log();
+    callback wheel(float, float);
+    // You are typing in the app itself again, not on the child's pc.
+    callback typing-here();
+}
+
+component Btn inherits Rectangle {
+    in property <string> text;
+    in property <color> back;
+    in property <color> ink;
+    in property <color> ring: #FFCB47;
+    in property <length> font: 14px;
+    in property <int> weight: 600;
+    in property <bool> enabled: true;
+    in property <string> label: root.text;
+    callback clicked();
+
+    min-height: 44px;
+    preferred-width: t.preferred-width + 28px;
+    border-radius: 10px;
+    background: touch.pressed ? root.back.darker(12%) : touch.has-hover ? root.back.brighter(8%) : root.back;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    t := Text {
+        text: root.text;
+        color: root.ink;
+        font-size: root.font;
+        font-weight: root.weight;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if focus.has-focus: Rectangle {
+        x: -3px; y: -3px;
+        width: root.width + 6px; height: root.height + 6px;
+        border-radius: root.border-radius + 3px;
+        border-width: 2px;
+        border-color: root.ring;
+    }
+}
+
+component Field inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+    callback accepted(string);
+
+    min-height: 44px;
+    border-radius: 10px;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? #FFCB47 : #486064;
+    background: #0F1B1E;
+    clip: true;
+    input := TextInput {
+        x: 12px;
+        width: root.width - 24px;
+        height: root.height;
+        color: #EAF2F0;
+        font-size: 15px;
+        single-line: true;
+        vertical-alignment: center;
+        selection-background-color: #FFCB47;
+        selection-foreground-color: #1B1604;
+        accessible-role: text-input;
+        accessible-label: root.placeholder;
+        accepted => { root.accepted(self.text); }
+        changed has-focus => { if (self.has-focus) { App.typing-here(); } }
+    }
+    if input.text == "": Text {
+        x: 12px;
+        text: root.placeholder;
+        color: #9DB2B1;
+        font-size: 15px;
+        vertical-alignment: center;
+        height: root.height;
+    }
+}
+
+component Eye inherits Path {
+    viewbox-width: 24;
+    viewbox-height: 24;
+    width: 20px;
+    height: 20px;
+    stroke: #FFCB47;
+    stroke-width: 2px;
+    commands: "M 2 12 C 2 12 5.6 5 12 5 C 18.4 5 22 12 22 12 C 22 12 18.4 19 12 19 C 5.6 19 2 12 2 12 Z M 9 12 A 3 3 0 1 0 15 12 A 3 3 0 1 0 9 12 Z";
+}
+
+component Screen inherits Rectangle {
+    in property <length> title-size: 38px;
+    in property <bool> tell;
+    in property <length> round: 14px;
+    in property <color> around: #0F1B1E;
+    // Paused, locked or time up: the picture goes behind a text, unless you are in control.
+    property <bool> clear: App.state == 0 || App.control;
+    background: #0A1214;
+    clip: true;
+
+    Image {
+        width: 100%; height: 100%;
+        source: App.frame;
+        image-fit: App.full && App.fill ? fill : contain;
+        visible: App.connected && App.has-frame;
+        opacity: root.clear ? 1 : 0.18;
+        accessible-role: image;
+        accessible-label: @tr("{}'s screen", App.child);
+    }
+    // A frame in the surrounding colour rounds off the corners of the picture.
+    if !App.full: Rectangle {
+        x: -root.round; y: -root.round;
+        width: root.width + 2 * root.round; height: root.height + 2 * root.round;
+        border-width: root.round;
+        border-radius: 2 * root.round;
+        border-color: root.around;
+    }
+    if App.connected && root.clear && !App.has-frame: Text {
+        width: root.width - 48px;
+        text: App.frame-note;
+        color: #D3E0DD;
+        font-size: 15px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    if !App.connected || !root.clear: VerticalLayout {
+        alignment: center;
+        spacing: 6px;
+        padding: 24px;
+        Text {
+            text: !App.connected ? @tr("No connection") : App.state == 1 ? @tr("Paused") : App.state == 2 ? @tr("Locked") : @tr("Time is up");
+            color: #FFFFFF;
+            font-size: root.title-size;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+        if root.tell: Text {
+            text: !App.connected ? App.link-text : App.state == 1 ? @tr("Play time is on hold.")
+                : App.state == 2 ? @tr("{} can only go on once you unlock.", App.child) : @tr("Give extra time so {} can keep playing.", App.child);
+            color: #D3E0DD;
+            font-size: 17px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    if root.tell && App.control: TouchArea {
+        mouse-cursor: App.cursor == 1 ? text : App.cursor == 2 ? pointer : App.cursor == 3 ? ew-resize : App.cursor == 4 ? ns-resize
+            : App.cursor == 5 ? nwse-resize : App.cursor == 6 ? nesw-resize : App.cursor == 7 ? move : App.cursor == 8 ? wait
+            : App.cursor == 9 ? crosshair : App.cursor == 10 ? not-allowed : App.cursor == 11 ? none : default;
+        pointer-event(e) => {
+            App.pointer(
+                e.kind == PointerEventKind.down ? 1 : e.kind == PointerEventKind.move ? 0 : 2,
+                self.mouse-x / self.width, self.mouse-y / self.height,
+                e.button == PointerEventButton.right ? 2 : e.button == PointerEventButton.middle ? 1 : 0,
+                self.width / self.height);
+        }
+        scroll-event(e) => { App.wheel(e.delta-x / 1px, e.delta-y / 1px); return accept; }
+    }
+    if root.tell && App.control && !App.full: Rectangle {
+        border-width: 3px; border-color: #FFCB47; border-radius: root.round;
+    }
+    if root.tell && App.connected && !App.control && !App.full && App.state == 0 && App.has-frame: Rectangle {
+        x: 16px;
+        y: root.height - self.height - 16px;
+        width: pill.preferred-width;
+        height: 40px;
+        border-radius: 10px;
+        background: #0F1B1E;
+        pill := HorizontalLayout {
+            padding-left: 14px; padding-right: 14px;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Eye { } }
+            Text { text: @tr("You're watching, the game won't notice"); color: #EAF2F0; font-size: 15px; vertical-alignment: center; }
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    background: #18292D;
+    border-radius: 14px;
+}
+
+component PairScreen inherits VerticalLayout {
+    function go() { App.pair(code.text, addr.text, name.text); }
+    alignment: center;
+    padding: 40px;
+    HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            width: 460px;
+            spacing: 14px;
+            Text { text: @tr("Pair with your child's PC"); color: #EAF2F0; font-size: 32px; font-weight: 700; wrap: word-wrap; }
+            Text {
+                text: @tr("Open sidekid-pc.exe on your child's PC. After installing, it shows a pairing code. You enter it here once.");
+                color: #B7C8C6; font-size: 16px; wrap: word-wrap;
+            }
+            if App.has-child-app: Btn { text: @tr("Save it for your child's PC"); back: #2B4146; ink: #EAF2F0; font: 15px; clicked => { App.save-child-app(); } }
+            if App.saved-line != "": Text { text: App.saved-line; color: #FFCB47; font-size: 15px; wrap: word-wrap; }
+            Rectangle { height: 4px; }
+            Text { text: @tr("What's your child's name?"); color: #EAF2F0; font-size: 15px; font-weight: 600; }
+            name := Field { placeholder: @tr("A nickname is enough"); accepted => { root.go(); } }
+            Text { text: @tr("Pairing code"); color: #EAF2F0; font-size: 15px; font-weight: 600; }
+            code := Field { placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX"; accepted => { root.go(); } }
+            Text { text: @tr("Address, only if the PC isn't found by itself"); color: #B7C8C6; font-size: 15px; }
+            addr := Field { placeholder: @tr("for example 192.168.0.24"); accepted => { root.go(); } }
+            if App.pair-error != "": Text { text: App.pair-error; color: #FFB797; font-size: 15px; wrap: word-wrap; }
+            Btn {
+                text: @tr("Pair");
+                back: #FFCB47; ink: #1B1604; font: 16px;
+                min-height: 48px;
+                clicked => { root.go(); }
+            }
+        }
+    }
+}
+
+component TimeCard inherits Card {
+    VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+        VerticalLayout {
+            Text { text: App.left-text; color: #FFCB47; font-size: 72px; font-weight: 700; letter-spacing: -2.5px; height: 74px; vertical-alignment: center; }
+            Text { text: App.left-line; color: #EAF2F0; font-size: 17px; }
+        }
+        Rectangle {
+            height: 10px;
+            border-radius: 5px;
+            background: #2B4146;
+            clip: true;
+            Rectangle { x: 0; width: parent.width * App.used; height: 100%; background: #FFCB47; }
+        }
+        Text { text: App.played-line; color: #A9BCBB; font-size: 15px; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 10px;
+            Btn { horizontal-stretch: 1; enabled: App.connected; text: @tr("− 15 min"); label: @tr("15 minutes less"); back: #2B4146; ink: #EAF2F0; font: 15px; clicked => { App.add-minutes(-15); } }
+            Btn { horizontal-stretch: 1; enabled: App.connected; text: @tr("+ 15 min"); label: @tr("15 minutes more"); back: #FFCB47; ink: #1B1604; font: 15px; clicked => { App.add-minutes(15); } }
+        }
+        Rectangle { height: 1px; background: #2B4146; }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { horizontal-stretch: 1; text: App.today-line; color: #A9BCBB; font-size: 14px; vertical-alignment: center; wrap: word-wrap; }
+            Btn { enabled: App.connected; text: @tr("Times"); back: #2B4146; ink: #EAF2F0; clicked => { App.tab = 2; App.tab-changed(); } }
+        }
+    }
+}
+
+// A slider from 0 to 100, for the mouse and the arrow keys.
+component Slide inherits Rectangle {
+    in property <int> value;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> dim;
+    in property <color> back: #2B4146;
+    callback moved(int);
+    // While you drag, the position of your hand counts.
+    property <int> hand;
+    property <int> shown: touch.pressed ? root.hand : root.value;
+    property <length> room: root.width - 20px;
+
+    min-height: 44px;
+    min-width: 80px;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.shown;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-value-step: 5;
+    accessible-enabled: root.enabled;
+    accessible-action-increment => { root.step(5); }
+    accessible-action-decrement => { root.step(-5); }
+    function step(by: int) { if (root.enabled) { root.moved(clamp(root.value + by, 0, 100)); } }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) { root.step(-5); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) { root.step(5); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        function go() {
+            root.hand = round(clamp((self.mouse-x - 10px) / root.room, 0, 1) * 100);
+            root.moved(root.hand);
+        }
+        changed pressed => { App.sliding = self.pressed; }
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { self.go(); } }
+        moved => { self.go(); }
+    }
+    Rectangle {
+        x: 10px; width: root.room; height: 8px; border-radius: 4px; background: root.back; clip: true;
+        Rectangle { x: 0; height: 100%; width: parent.width * root.shown / 100; background: root.dim ? #7C9094 : #FFCB47; }
+    }
+    Rectangle {
+        x: root.room * root.shown / 100;
+        width: 20px; height: 20px; border-radius: 10px;
+        background: root.dim ? #B7C8C6 : touch.has-hover || touch.pressed ? #FFFFFF : #EAF2F0;
+    }
+    if focus.has-focus: Rectangle {
+        x: -3px; y: 3px; width: root.width + 6px; height: root.height - 6px;
+        border-radius: 10px; border-width: 2px; border-color: #FFCB47;
+    }
+}
+
+component TalkCard inherits VerticalLayout {
+    if App.call == 0: Btn {
+        min-height: 48px; font: 15px;
+        enabled: App.connected;
+        text: @tr("Talk to {}", App.child);
+        back: #EAF2F0; ink: #0F1B1E;
+        clicked => { App.toggle-call(); }
+    }
+    if App.call == 0 && App.call-note != "": Text { text: App.call-note; color: #FFB797; font-size: 14px; wrap: word-wrap; }
+    if App.call != 0: Card {
+        VerticalLayout {
+            padding: 16px; spacing: 10px;
+            HorizontalLayout {
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle { width: 12px; height: 12px; border-radius: 6px; background: App.child-speaks ? #FFCB47 : #486064; }
+                }
+                Text { horizontal-stretch: 1; text: App.call-line; color: #EAF2F0; font-size: 16px; font-weight: 600; vertical-alignment: center; }
+            }
+            if App.call-note != "": Text { text: App.call-note; color: #FFB797; font-size: 14px; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 6px;
+                Text { text: @tr("Game"); color: #B7C8C6; font-size: 14px; vertical-alignment: center; }
+                Slide { horizontal-stretch: 1; value: App.duck; label: @tr("How loud the game is while you talk"); moved(v) => { App.set-duck(v); } }
+                Text { width: 44px; text: @tr("{}%", App.duck); color: #EAF2F0; font-size: 14px; horizontal-alignment: right; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 120px; text: App.muted ? @tr("Unmute me") : @tr("Mute me"); back: App.muted ? #FFCB47 : #2B4146; ink: App.muted ? #1B1604 : #EAF2F0; clicked => { App.toggle-mute(); } }
+                Btn { horizontal-stretch: 1; preferred-width: 120px; text: @tr("Hang up"); back: #FF9C73; ink: #1B1604; clicked => { App.toggle-call(); } }
+            }
+            Btn {
+                text: App.headphones ? @tr("✓ I'm wearing headphones") : @tr("I'm wearing headphones");
+                back: #18292D; ink: #B7C8C6; weight: 500; border-width: 1px; border-color: #486064;
+                clicked => { App.toggle-headphones(); }
+            }
+        }
+    }
+}
+
+component SayCard inherits Card {
+    VerticalLayout {
+        padding: 20px;
+        spacing: 10px;
+        Text { text: @tr("Put something on their screen"); color: #EAF2F0; font-size: 15px; font-weight: 600; }
+        HorizontalLayout {
+            spacing: 8px;
+            msg := Field {
+                horizontal-stretch: 1;
+                placeholder: @tr("Type a message");
+                accepted => { App.say(msg.text); msg.text = ""; }
+            }
+            Btn { enabled: App.connected; text: @tr("Send"); back: #EAF2F0; ink: #0F1B1E; font: 15px; clicked => { App.say(msg.text); msg.text = ""; } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Btn { horizontal-stretch: 1; enabled: App.connected; text: @tr("10 more minutes"); back: #2B4146; ink: #EAF2F0; weight: 500; clicked => { App.say(self.text); } }
+            Btn { horizontal-stretch: 1; enabled: App.connected; text: @tr("Dinner time!"); back: #2B4146; ink: #EAF2F0; weight: 500; clicked => { App.say(self.text); } }
+        }
+        Text {
+            text: App.sent == "" ? @tr("Shows up big on their screen") : @tr("On their screen: {}", App.sent);
+            color: #A9BCBB; font-size: 14px; overflow: elide;
+        }
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <int> index;
+    property <bool> on: App.tab == root.index;
+    height: 36px;
+    min-width: t.preferred-width + 28px;
+    border-radius: 9px;
+    background: root.on ? #2B4146 : touch.has-hover ? #18292D : transparent;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.on;
+    accessible-action-default => { root.go(); }
+    function go() { App.tab = root.index; App.tab-changed(); }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.go(); } }
+    t := Text { text: root.text; color: root.on ? #FFCB47 : #B7C8C6; font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+}
+
+component Tile inherits Card {
+    in property <string> label;
+    in property <string> value;
+    in property <float> part: -1;
+    in property <bool> tight;
+    height: 92px;
+    horizontal-stretch: 1;
+    preferred-width: 180px;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 6px;
+        Text { text: root.label; color: #A9BCBB; font-size: 14px; }
+        Text { text: root.value; color: #EAF2F0; font-size: 20px; font-weight: 700; overflow: elide; }
+        if root.part >= 0: Rectangle {
+            height: 6px; border-radius: 3px; background: #2B4146; clip: true;
+            Rectangle { x: 0; height: 100%; width: parent.width * clamp(root.part, 0, 1); background: root.tight ? #FF9C73 : #FFCB47; }
+        }
+    }
+}
+
+component ProcessTab inherits VerticalLayout {
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 14px;
+        Tile { label: @tr("Processor"); value: App.cpu-text; part: App.cpu-part; tight: App.cpu-part > 0.9; }
+        Tile { label: @tr("Memory"); value: App.mem-text; part: App.mem-part; tight: App.mem-part > 0.9; }
+        Tile { label: @tr("Drive C:"); value: App.disk-text; part: App.disk-part; tight: App.disk-part > 0.9; }
+        Tile { label: @tr("PC on for"); value: App.up-text; }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        find := Field {
+            width: 320px;
+            placeholder: @tr("Search for a program");
+            changed text => { App.search(self.text); }
+        }
+        Btn {
+            text: App.all-procs ? @tr("Hide Windows itself") : @tr("Show Windows too");
+            back: #2B4146; ink: #EAF2F0; weight: 500;
+            clicked => { App.all-procs = !App.all-procs; App.search(find.text); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    Card {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 8px;
+            HorizontalLayout {
+                height: 32px; padding-left: 12px; padding-right: 12px; spacing: 12px;
+                Text { horizontal-stretch: 1; text: @tr("Program"); color: #A9BCBB; font-size: 13px; vertical-alignment: center; }
+                Text { width: 80px; text: @tr("Processes"); color: #A9BCBB; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                Text { width: 90px; text: @tr("Processor"); color: #A9BCBB; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                Text { width: 100px; text: @tr("Memory"); color: #A9BCBB; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+            }
+            Flickable {
+                vertical-stretch: 1;
+                min-height: 160px;
+                content-height: list.preferred-height;
+                list := VerticalLayout {
+                    alignment: start;
+                    for p in App.procs: Rectangle {
+                        height: p.title != "" ? 54px : 42px;
+                        border-radius: 9px;
+                        background: App.chosen == p.exe ? #2B4146 : hover.has-hover ? #1F3338 : transparent;
+                        accessible-role: list-item;
+                        accessible-label: p.name;
+                        accessible-item-selected: App.chosen == p.exe;
+                        accessible-action-default => { App.choose(p.exe); }
+                        hover := TouchArea { clicked => { App.choose(p.exe); } }
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 12px; spacing: 12px;
+                            VerticalLayout {
+                                horizontal-stretch: 1; alignment: center;
+                                Text { text: p.blocked ? @tr("{}  ·  blocked", p.name) : p.name; color: p.blocked ? #FFB797 : p.system ? #A9BCBB : #EAF2F0; font-size: 15px; font-weight: 500; overflow: elide; }
+                                if p.title != "": Text { text: p.title; color: #A9BCBB; font-size: 13px; overflow: elide; }
+                            }
+                            Text { width: 80px; text: p.count; color: #A9BCBB; horizontal-alignment: right; vertical-alignment: center; }
+                            Text { width: 90px; text: p.cpu; color: p.busy ? #FFCB47 : #EAF2F0; horizontal-alignment: right; vertical-alignment: center; }
+                            Text { width: 100px; text: p.mem; color: #EAF2F0; horizontal-alignment: right; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        height: 48px;
+        spacing: 10px;
+        Text {
+            horizontal-stretch: 1;
+            text: App.toast != "" ? App.toast : App.chosen == "" ? @tr("Click a program to close or block it.")
+                : App.chosen-system ? @tr("{} is part of Windows and stays.", App.chosen-name) : App.chosen-name;
+            color: App.toast != "" ? #FFCB47 : #EAF2F0; vertical-alignment: center; overflow: elide;
+        }
+        if App.chosen != "" && !App.chosen-system && App.chosen-runs: Btn { enabled: App.connected; text: @tr("Close normally"); back: #2B4146; ink: #EAF2F0; clicked => { App.process-action(0); } }
+        if App.chosen != "" && !App.chosen-system && App.chosen-runs: Btn { enabled: App.connected; text: @tr("Force stop"); back: #2B4146; ink: #FFB797; clicked => { App.process-action(1); } }
+        if App.chosen != "" && !App.chosen-system: Btn { enabled: App.connected; text: App.chosen-blocked ? @tr("Allow again") : @tr("Block"); back: #0F1B1E; ink: #FFB797; border-width: 1px; border-color: #FF9C73; clicked => { App.process-action(2); } }
+    }
+}
+
+// Asks for a second click for things you don't want to do by accident.
+component Sure inherits Btn {
+    in property <string> what;
+    property <bool> asked;
+    callback go();
+    text: root.asked ? @tr("Sure? Click again") : root.what;
+    back: root.asked ? #FF9C73 : #2B4146;
+    ink: root.asked ? #1B1604 : #EAF2F0;
+    clicked => {
+        if (root.asked) { root.asked = false; root.go(); } else { root.asked = true; }
+    }
+    Timer { interval: 4s; running: root.asked; triggered => { root.asked = false; } }
+}
+
+component Head inherits Text { color: #EAF2F0; font-size: 17px; font-weight: 650; }
+component Note inherits Text { color: #A9BCBB; font-size: 14px; wrap: word-wrap; }
+
+component PcTab inherits HorizontalLayout {
+    // Where the answer of the pc belongs: next to the button that asked for it.
+    property <bool> about-shortcut;
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1; preferred-width: 400px; alignment: start; spacing: 16px;
+        Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("On and off"); }
+            Note { text: App.toast != "" && !root.about-shortcut ? App.toast : App.connected ? @tr("On shut down or restart, {} gets 20 seconds to save.", App.child) : @tr("The PC can't be reached. Waking only works with a network cable and if the PC allows it."); }
+            HorizontalLayout {
+                spacing: 10px;
+                Sure { horizontal-stretch: 1; preferred-width: 120px; enabled: App.connected; what: @tr("Shut down"); go => { root.about-shortcut = false; App.power(0); } }
+                Sure { horizontal-stretch: 1; preferred-width: 120px; enabled: App.connected; what: @tr("Restart"); go => { root.about-shortcut = false; App.power(1); } }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Sure { horizontal-stretch: 1; preferred-width: 120px; enabled: App.connected; what: @tr("Put to sleep"); go => { root.about-shortcut = false; App.power(2); } }
+                Btn { horizontal-stretch: 1; preferred-width: 120px; enabled: !App.connected && App.can-wake; text: @tr("Wake the PC"); back: #2B4146; ink: #EAF2F0; clicked => { root.about-shortcut = false; App.power(3); } }
+            }
+        } }
+        Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("Picture while taking over"); }
+            Note { text: @tr("While you only watch, the picture stays small and calm, so {} won't notice a thing.", App.child); }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 120px; text: @tr("Sharpest picture"); back: App.sharp ? #FFCB47 : #2B4146; ink: App.sharp ? #1B1604 : #EAF2F0; clicked => { App.set-quality(true); } }
+                Btn { horizontal-stretch: 1; preferred-width: 120px; text: @tr("Smooth on weak wifi"); back: !App.sharp ? #FFCB47 : #2B4146; ink: !App.sharp ? #1B1604 : #EAF2F0; clicked => { App.set-quality(false); } }
+            }
+        } }
+        Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("Name and language"); }
+            HorizontalLayout {
+                spacing: 10px;
+                name := Field { horizontal-stretch: 1; placeholder: @tr("What's your child's name?"); text: App.child; accepted(t) => { App.rename(t); } }
+                Btn { text: @tr("Save"); back: #2B4146; ink: #EAF2F0; clicked => { App.rename(name.text); } }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                for l in App.languages: Btn {
+                    horizontal-stretch: 1; preferred-width: 120px; text: l.name;
+                    back: App.language == l.code ? #FFCB47 : #2B4146; ink: App.language == l.code ? #1B1604 : #EAF2F0;
+                    clicked => { App.set-language(l.code); }
+                }
+            }
+        } }
+        Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: App.pc-name == "" ? @tr("Pairing") : @tr("Paired with {}", App.pc-name); }
+            Note { text: @tr("Does the PC have a new drive or a new code? Then pair it again."); }
+            Sure { what: @tr("Pair again"); go => { App.pair-again(); } }
+        } }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1; preferred-width: 400px; spacing: 16px;
+        Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("Version"); }
+            Note { text: App.version-line; }
+            if App.update-line != "": Text { text: App.update-line; color: #FFCB47; font-size: 15px; wrap: word-wrap; }
+            if App.can-update: Btn { enabled: App.connected; text: @tr("Update the PC"); back: #FFCB47; ink: #1B1604; clicked => { App.update-pc(); } }
+            if App.has-licences: Btn { text: @tr("Licences"); back: #2B4146; ink: #EAF2F0; clicked => { App.show-licences(); } }
+        } }
+        if App.codec-credit != "": Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("Picture"); }
+            Note { text: App.codec-credit; }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 120px; text: @tr("On"); back: App.picture-on ? #FFCB47 : #2B4146; ink: App.picture-on ? #1B1604 : #EAF2F0; clicked => { App.set-picture(true); } }
+                Btn { horizontal-stretch: 1; preferred-width: 120px; text: @tr("Off"); back: !App.picture-on ? #FFCB47 : #2B4146; ink: !App.picture-on ? #1B1604 : #EAF2F0; clicked => { App.set-picture(false); } }
+            }
+        } }
+        Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("Call home"); }
+            Note { text: App.toast != "" && root.about-shortcut ? App.toast : @tr("{} can call you with the green phone. Is it gone? Put it back.", App.child); }
+            Btn { enabled: App.connected; text: @tr("Put it on the desktop"); back: #2B4146; ink: #EAF2F0; clicked => { root.about-shortcut = true; App.put-shortcut(); } }
+        } }
+        Card { vertical-stretch: 1; VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("Log of the PC"); }
+            Flickable {
+                vertical-stretch: 1; min-height: 120px;
+                content-height: log.preferred-height;
+                log := Text { width: parent.width; text: App.log-text == "" ? @tr("Handy when something goes wrong.") : App.log-text; color: #A9BCBB; font-size: 13px; wrap: word-wrap; }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 120px; enabled: App.connected; text: @tr("Get log"); back: #2B4146; ink: #EAF2F0; clicked => { App.get-log(); } }
+                Btn { horizontal-stretch: 1; preferred-width: 120px; enabled: App.log-text != ""; text: @tr("Copy"); back: #2B4146; ink: #EAF2F0; clicked => { App.copy-log(); } }
+            }
+        } }
+    }
+}
+
+component Stepper inherits HorizontalLayout {
+    in property <string> value;
+    in property <string> what;
+    callback step(int);
+    width: 210px; spacing: 6px;
+    Btn { width: 44px; enabled: App.connected; text: "−"; label: @tr("{}: earlier or less", root.what); back: #2B4146; ink: #EAF2F0; font: 18px; clicked => { root.step(-1); } }
+    Text { horizontal-stretch: 1; text: root.value; color: #EAF2F0; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Btn { width: 44px; enabled: App.connected; text: "+"; label: @tr("{}: later or more", root.what); back: #2B4146; ink: #EAF2F0; font: 18px; clicked => { root.step(1); } }
+}
+
+component TimesTab inherits VerticalLayout {
+    VerticalLayout {
+        spacing: 16px;
+        alignment: start;
+        Card { VerticalLayout {
+            padding: 12px; padding-left: 20px; padding-right: 20px;
+            HorizontalLayout {
+                height: 34px; spacing: 24px;
+                Text { horizontal-stretch: 1; text: @tr("Day"); color: #A9BCBB; font-size: 13px; vertical-alignment: center; }
+                Text { width: 210px; text: @tr("Play time"); color: #A9BCBB; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { width: 210px; text: @tr("Allowed from"); color: #A9BCBB; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { width: 210px; text: @tr("Stops at"); color: #A9BCBB; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            for d[i] in App.days: VerticalLayout {
+                Rectangle { height: 1px; background: #2B4146; }
+                HorizontalLayout {
+                    padding-top: 7px; padding-bottom: 7px; spacing: 24px;
+                    VerticalLayout {
+                        horizontal-stretch: 1; alignment: center;
+                        Text { text: d.name; color: d.today ? #FFCB47 : #EAF2F0; font-size: 16px; font-weight: 600; }
+                        if d.today || d.dim: Text { text: d.dim ? @tr("vacation: like Saturday") : @tr("today"); color: #A9BCBB; font-size: 13px; }
+                    }
+                    Stepper { opacity: d.dim ? 0.4 : 1; what: @tr("{} play time", d.name); value: d.limit; step(s) => { App.change-day(i, 0, s); } }
+                    Stepper { opacity: d.dim ? 0.4 : 1; what: @tr("{} start", d.name); value: d.from; step(s) => { App.change-day(i, 1, s); } }
+                    Stepper { opacity: d.dim ? 0.4 : 1; what: @tr("{} end", d.name); value: d.to; step(s) => { App.change-day(i, 2, s); } }
+                }
+            }
+        } }
+        HorizontalLayout {
+            spacing: 10px;
+            Btn { enabled: App.connected; text: @tr("School days like Monday"); back: #2B4146; ink: #EAF2F0; clicked => { App.copy-days(0); } }
+            Btn { enabled: App.connected; text: @tr("Sunday like Saturday"); back: #2B4146; ink: #EAF2F0; clicked => { App.copy-days(1); } }
+            Rectangle { horizontal-stretch: 1; }
+            Btn {
+                enabled: App.connected;
+                text: App.vacation ? @tr("Vacation is on") : @tr("Turn on vacation");
+                back: App.vacation ? #FFCB47 : #2B4146; ink: App.vacation ? #1B1604 : #EAF2F0;
+                clicked => { App.set-vacation(!App.vacation); }
+            }
+        }
+        Note { text: @tr("{} gets a message 10, 5 and 1 minutes before the end. If you give extra minutes, bedtime also moves for that one time.", App.child); }
+    }
+}
+
+component WeekTab inherits VerticalLayout {
+    HorizontalLayout {
+        spacing: 16px;
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 20px; spacing: 14px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1; alignment: center;
+                        Text { text: App.week-total; color: #EAF2F0; font-size: 28px; font-weight: 700; }
+                        Note { text: App.week-title + App.week-note; }
+                    }
+                    Btn { width: 44px; enabled: App.week-earlier; text: "‹"; label: @tr("Previous week"); back: #2B4146; ink: #EAF2F0; font: 20px; clicked => { App.week-step(-1); } }
+                    Btn { width: 44px; enabled: App.week-later; text: "›"; label: @tr("Next week"); back: #2B4146; ink: #EAF2F0; font: 20px; clicked => { App.week-step(1); } }
+                }
+                HorizontalLayout {
+                    vertical-stretch: 1; min-height: 300px; spacing: 10px;
+                    // Scale, with its lines behind the bars.
+                    plot := Rectangle {
+                        horizontal-stretch: 1;
+                        property <length> top: 26px;
+                        property <length> base: self.height - 44px;
+                        for t[i] in App.scale: Rectangle {
+                            property <length> at: plot.base - (plot.base - plot.top) * i / max(1, App.scale.length - 1);
+                            Rectangle { x: 44px; y: parent.at; width: plot.width - 44px; height: 1px; background: i == 0 ? #486064 : #24383C; }
+                            Text { x: 0; y: parent.at - 9px; width: 34px; height: 18px; text: t; color: #A9BCBB; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                        }
+                        for b[i] in App.bars: Rectangle {
+                            property <length> slot: (plot.width - 44px) / 7;
+                            x: 44px + self.slot * i; y: 0;
+                            width: self.slot; height: plot.height;
+                            accessible-role: button;
+                            accessible-label: b.label;
+                            accessible-action-default => { App.choose-day(i); }
+                            Rectangle { x: 4px; y: 0; width: parent.width - 8px; height: parent.height; border-radius: 9px; background: b.chosen ? #24383C : hit.has-hover ? #1F3338 : transparent; }
+                            hit := TouchArea { mouse-cursor: pointer; clicked => { App.choose-day(i); } }
+                            VerticalLayout {
+                                x: (parent.width - 28px) / 2; y: plot.top;
+                                width: 28px; height: plot.base - plot.top;
+                                alignment: end; spacing: 2px;
+                                for g in b.segs: Rectangle { height: max(2px, (plot.base - plot.top) * g.part); border-radius: 3px; background: g.shade; }
+                            }
+                            Text { y: plot.base - (plot.base - plot.top) * b.height - 24px; width: 100%; text: b.total; color: #EAF2F0; font-size: 13px; font-weight: 600; horizontal-alignment: center; visible: b.height > 0; }
+                            Text { y: plot.base + 6px; width: 100%; text: b.name; color: b.today ? #FFCB47 : #EAF2F0; font-size: 14px; font-weight: 600; horizontal-alignment: center; }
+                            Text { y: plot.base + 24px; width: 100%; text: b.date; color: #A9BCBB; font-size: 12px; horizontal-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+        Card {
+            width: 340px;
+            VerticalLayout {
+                padding: 20px; spacing: 4px; alignment: start;
+                Head { text: App.games-title; }
+                Note { text: @tr("Click a day to see only that day."); }
+                Rectangle { height: 8px; }
+                if App.games.length == 0: Note { text: @tr("Nothing played yet."); }
+                for g in App.games: VerticalLayout {
+                    padding-top: 8px; padding-bottom: 8px; spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout { alignment: center; Rectangle { width: 12px; height: 12px; border-radius: 3px; background: g.shade; } }
+                        Text { horizontal-stretch: 1; text: g.name; color: #EAF2F0; font-size: 15px; overflow: elide; vertical-alignment: center; }
+                        Text { text: g.time; color: #EAF2F0; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Kind inherits Path {
+    in property <bool> dir;
+    width: 20px; height: 20px;
+    viewbox-width: 24; viewbox-height: 24;
+    fill: root.dir ? #FFCB47 : transparent;
+    stroke: root.dir ? #FFCB47 : #A9BCBB;
+    stroke-width: 1.6px;
+    commands: root.dir ? "M 3 6 L 9 6 L 11 8.5 L 21 8.5 L 21 19 L 3 19 Z" : "M 6 3 L 14 3 L 19 8 L 19 21 L 6 21 Z M 14 3 L 14 8 L 19 8";
+}
+
+component FilesTab inherits VerticalLayout {
+    HorizontalLayout {
+        spacing: 16px;
+        Card {
+            width: 230px;
+            VerticalLayout {
+                padding: 10px; spacing: 4px; alignment: start;
+                for p in App.places: Rectangle {
+                    height: p.note != "" ? 54px : 42px;
+                    border-radius: 9px;
+                    background: p.here ? #2B4146 : over.has-hover ? #1F3338 : transparent;
+                    accessible-role: button;
+                    accessible-label: p.name;
+                    accessible-action-default => { App.open-folder(p.path); }
+                    over := TouchArea { mouse-cursor: pointer; clicked => { App.open-folder(p.path); } }
+                    VerticalLayout {
+                        padding-left: 12px; padding-right: 12px; alignment: center;
+                        Text { text: p.name; color: p.here ? #FFCB47 : #EAF2F0; font-size: 15px; font-weight: 600; overflow: elide; }
+                        if p.note != "": Text { text: p.note; color: p.tight ? #FFB797 : #A9BCBB; font-size: 13px; }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1; spacing: 14px;
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { enabled: App.folder-up; text: @tr("‹ Back"); back: #2B4146; ink: #EAF2F0; clicked => { App.folder-back(); } }
+                Text { horizontal-stretch: 1; text: App.folder == "" ? @tr("Pick a place on the left") : App.folder; color: #B7C8C6; font-size: 15px; vertical-alignment: center; overflow: elide; }
+            }
+            Card {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: 8px;
+                    HorizontalLayout {
+                        height: 32px; padding-left: 6px; padding-right: 12px; spacing: 12px;
+                        Rectangle { width: 34px; }
+                        Rectangle { width: 20px; }
+                        Text { horizontal-stretch: 1; text: @tr("Name"); color: #A9BCBB; font-size: 13px; vertical-alignment: center; }
+                        Text { width: 100px; text: @tr("Size"); color: #A9BCBB; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                        Text { width: 150px; text: @tr("Changed"); color: #A9BCBB; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                    }
+                    if App.folder-note != "": Text { text: App.folder-note; color: #B7C8C6; font-size: 15px; horizontal-alignment: center; height: 60px; vertical-alignment: center; }
+                    Flickable {
+                        vertical-stretch: 1; min-height: 160px;
+                        content-height: list.preferred-height;
+                        list := VerticalLayout {
+                            alignment: start;
+                            for f in App.files: Rectangle {
+                                height: 42px;
+                                border-radius: 9px;
+                                background: f.picked ? #2B4146 : file.has-hover ? #1F3338 : transparent;
+                                accessible-role: list-item;
+                                accessible-label: f.name;
+                                accessible-item-selected: f.picked;
+                                accessible-action-default => { file.go(); }
+                                file := TouchArea {
+                                    mouse-cursor: pointer;
+                                    // A folder opens, a file gets selected.
+                                    function go() { if (f.dir) { App.open-folder(f.path); } else { App.pick-file(f.path); } }
+                                    clicked => { self.go(); }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 6px; padding-right: 12px; spacing: 12px;
+                                    Rectangle {
+                                        width: 34px;
+                                        accessible-role: checkbox;
+                                        accessible-label: @tr("Select {}", f.name);
+                                        accessible-checked: f.picked;
+                                        accessible-action-default => { App.pick-file(f.path); }
+                                        box := TouchArea { mouse-cursor: pointer; clicked => { App.pick-file(f.path); } }
+                                        Rectangle {
+                                            width: 20px; height: 20px; border-radius: 5px;
+                                            background: f.picked ? #FFCB47 : box.has-hover ? #2B4146 : transparent;
+                                            border-width: f.picked ? 0 : 1.5px; border-color: #7C9094;
+                                            if f.picked: Path {
+                                                width: 14px; height: 14px; viewbox-width: 14; viewbox-height: 14;
+                                                stroke: #1B1604; stroke-width: 2.2px; commands: "M 2.5 7.5 L 5.8 10.6 L 11.5 3.8";
+                                            }
+                                        }
+                                    }
+                                    VerticalLayout { alignment: center; Kind { dir: f.dir; } }
+                                    Text { horizontal-stretch: 1; text: f.name; color: #EAF2F0; font-size: 15px; vertical-alignment: center; overflow: elide; }
+                                    Text { width: 100px; text: f.size; color: #EAF2F0; horizontal-alignment: right; vertical-alignment: center; }
+                                    Text { width: 150px; text: f.date; color: #A9BCBB; horizontal-alignment: right; vertical-alignment: center; }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                height: 48px; spacing: 10px;
+                Text { horizontal-stretch: 1; text: App.picked-line; color: #B7C8C6; vertical-alignment: center; overflow: elide; }
+                Btn { enabled: App.connected; text: @tr("Send a file"); back: #2B4146; ink: #EAF2F0; clicked => { App.choose-files(); } }
+                Btn { enabled: App.connected && App.any-picked && !App.job; text: @tr("Copy to my computer"); back: App.any-picked ? #FFCB47 : #2B4146; ink: App.any-picked ? #1B1604 : #EAF2F0; clicked => { App.fetch-picked(); } }
+            }
+        }
+    }
+}
+
+component VolumeLine inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> note;
+    in property <string> exe;
+    in property <int> percent;
+    in property <bool> silent;
+    in property <length> font: 15px;
+    height: 58px; spacing: 16px;
+    VerticalLayout {
+        width: 260px; alignment: center;
+        Text { text: root.name; color: #EAF2F0; font-size: root.font; font-weight: 600; overflow: elide; }
+        if root.note != "": Text { text: root.note; color: #A9BCBB; font-size: 13px; overflow: elide; }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1; alignment: center;
+        Slide {
+            enabled: App.connected; dim: root.silent; value: root.percent; label: @tr("Volume of {}", root.name);
+            // Dragging the slider means you want to hear it.
+            moved(v) => { App.set-volume(root.exe, v, false); }
+        }
+    }
+    Text { width: 56px; text: root.silent ? @tr("muted") : @tr("{}%", root.percent); color: root.silent ? #FFB797 : #EAF2F0; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
+    VerticalLayout {
+        width: 110px; alignment: center;
+        Btn {
+            enabled: App.connected;
+            text: root.silent ? @tr("Unmute") : @tr("Mute"); label: root.silent ? @tr("Unmute {}", root.name) : @tr("Mute {}", root.name);
+            back: root.silent ? #FFCB47 : #2B4146; ink: root.silent ? #1B1604 : #EAF2F0;
+            clicked => { App.set-volume(root.exe, root.percent, !root.silent); }
+        }
+    }
+}
+
+component SoundTab inherits VerticalLayout {
+    VerticalLayout {
+        spacing: 16px;
+        Card { VerticalLayout {
+            padding: 14px; padding-left: 20px; padding-right: 20px;
+            if App.sound-note != "": Text { text: App.sound-note; color: #FFB797; font-size: 15px; height: 58px; vertical-alignment: center; wrap: word-wrap; }
+            if App.sound-note == "": VolumeLine { name: @tr("Whole PC"); note: App.sound-device; font: 17px; percent: App.master; silent: App.master-silent; }
+        } }
+        Card { VerticalLayout {
+            padding: 14px; padding-left: 20px; padding-right: 20px;
+            HorizontalLayout {
+                height: 58px; spacing: 16px;
+                VerticalLayout {
+                    width: 260px; alignment: center;
+                    Text { text: @tr("While you talk"); color: #EAF2F0; font-size: 17px; font-weight: 600; }
+                    Text { text: @tr("everything else drops to"); color: #A9BCBB; font-size: 13px; }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1; alignment: center;
+                    Slide { enabled: App.connected; value: App.duck; label: @tr("How loud everything else is while you talk"); moved(v) => { App.set-duck(v); } }
+                }
+                Text { width: 56px; text: @tr("{}%", App.duck); color: #EAF2F0; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
+                Rectangle { width: 110px; }
+            }
+        } }
+        Card {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 14px; padding-left: 20px; padding-right: 20px; spacing: 6px;
+                Head { text: @tr("Programs"); }
+                Note { text: App.ducked ? @tr("You're talking, so everything is quieter for now. Below is how it will be set afterwards.") : @tr("Everything on the PC that can make sound right now."); }
+                Flickable {
+                    vertical-stretch: 1; min-height: 160px;
+                    // Dragging is for the sliders here; scroll with two fingers.
+                    interactive: false;
+                    content-height: list.preferred-height;
+                    list := VerticalLayout {
+                        alignment: start;
+                        for v in App.volumes: VerticalLayout {
+                            Rectangle { height: 1px; background: #24383C; }
+                            VolumeLine { name: v.name; note: v.playing ? @tr("playing sound now") : ""; exe: v.exe; percent: v.percent; silent: v.silent; }
+                        }
+                        if App.volumes.length == 0 && App.sound-note == "": Text { text: @tr("Nothing with sound is open right now."); color: #B7C8C6; height: 60px; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component JobBar inherits Card {
+    background: #2B4146;
+    height: 60px;
+    HorizontalLayout {
+        padding: 8px; padding-left: 20px; spacing: 14px;
+        VerticalLayout {
+            horizontal-stretch: 1; alignment: center; spacing: 6px;
+            Text { text: App.job ? App.job-line : App.job-done; color: #EAF2F0; font-size: 15px; overflow: elide; }
+            if App.job: Rectangle {
+                height: 6px; border-radius: 3px; background: #0F1B1E; clip: true;
+                Rectangle { x: 0; height: 100%; width: parent.width * clamp(App.job-part, 0, 1); background: #FFCB47; }
+            }
+        }
+        if App.job: Btn { text: @tr("Stop"); back: #0F1B1E; ink: #FFB797; clicked => { App.stop-job(); } }
+        if !App.job && App.job-reveal: Btn { text: App.on-mac ? @tr("Show in Finder") : @tr("Show in folder"); back: #FFCB47; ink: #1B1604; clicked => { App.reveal-job(); } }
+        if !App.job: Btn { text: @tr("Close"); back: #0F1B1E; ink: #B7C8C6; clicked => { App.close-job(); } }
+    }
+}
+
+component DropHint inherits Rectangle {
+    background: #0F1B1EE6;
+    Rectangle {
+        x: 24px; y: 24px; width: root.width - 48px; height: root.height - 48px;
+        border-width: 3px; border-color: #FFCB47; border-radius: 18px;
+        Text { text: App.drop-line; color: #FFCB47; font-size: 28px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+    }
+}
+
+component ShellRow inherits HorizontalLayout {
+    in property <color> back: #2B4146;
+    spacing: 8px;
+    Btn { text: @tr("Desktop"); back: root.back; ink: #EAF2F0; weight: 500; clicked => { App.shell(0); } }
+    Btn { text: @tr("Start"); back: root.back; ink: #EAF2F0; weight: 500; clicked => { App.shell(1); } }
+    Btn { text: @tr("Task view"); back: root.back; ink: #EAF2F0; weight: 500; clicked => { App.shell(2); } }
+    Btn { text: @tr("Task Manager"); back: root.back; ink: #EAF2F0; weight: 500; clicked => { App.shell(3); } }
+}
+
+// Shows everything when there is room, and can be scrolled when there is not. Not by dragging, because there can be
+// sliders in it.
+component Roll inherits Rectangle {
+    min-height: 200px;
+    vertical-stretch: 1;
+    property <bool> more: roll.content-height > root.height + 1px;
+    roll := Flickable {
+        width: root.width; height: root.height;
+        interactive: false;
+        content-width: root.width;
+        content-height: max(root.height, inside.min-height);
+        inside := VerticalLayout {
+            width: root.width;
+            height: roll.content-height;
+            @children
+        }
+    }
+    // A thin bar in the margin that says there is more below.
+    if root.more: Rectangle {
+        x: root.width + 8px;
+        y: -roll.content-y / roll.content-height * root.height;
+        width: 5px; height: root.height * root.height / roll.content-height;
+        border-radius: 2.5px; background: #7C9094;
+    }
+}
+
+component ScreenTab inherits HorizontalLayout {
+    spacing: 24px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 16px;
+        Screen {
+            // In a low window the picture gives way, so the buttons below it stay in sight.
+            height: min(self.width * 9 / 16, max(220px, App.window-height - 300px));
+            tell: true;
+        }
+        if App.control && App.game != "" && !App.game-playing: Card {
+            HorizontalLayout {
+                padding: 12px; padding-left: 18px; spacing: 10px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: App.control-note != "" ? App.control-note : @tr("{} is in {}. The game stays as it is until you choose.", App.child, App.game);
+                    color: #FFCB47; font-size: 15px; vertical-alignment: center; wrap: word-wrap;
+                }
+                if App.game-playable: Btn { text: @tr("Control the game"); back: #2B4146; ink: #EAF2F0; clicked => { App.game-play(true); } }
+                Btn { text: @tr("Move game aside"); back: #2B4146; ink: #EAF2F0; clicked => { App.game-aside(); } }
+            }
+        }
+        if App.control && (App.game == "" || App.game-playing): Text {
+            text: App.control-note != "" ? App.control-note : (App.on-mac ? @tr("You're controlling the PC. Click in the picture and just type. ⌘ works as Ctrl, ⌥ as Alt. ⌃⌥⌫ opens Task Manager.") : @tr("You're controlling the PC. Click in the picture and just type. Ctrl+Alt+End opens Task Manager."));
+            color: #FFCB47; font-size: 15px; wrap: word-wrap;
+        }
+        if App.control: HorizontalLayout { alignment: start; ShellRow { } }
+        VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 8px;
+            Text { text: @tr("Today"); color: #EAF2F0; font-weight: 600; }
+            Flickable {
+                min-height: 60px;
+                content-height: rows.preferred-height;
+                rows := VerticalLayout {
+                    alignment: start;
+                    for e in App.events: VerticalLayout {
+                        Rectangle { height: 1px; background: #24383C; }
+                        HorizontalLayout {
+                            height: 40px;
+                            spacing: 20px;
+                            Text { width: 48px; text: e.time; color: #9DB2B1; vertical-alignment: center; }
+                            Text { horizontal-stretch: 1; text: e.what; color: #EAF2F0; vertical-alignment: center; overflow: elide; }
+                            Text { text: e.dur; color: #9DB2B1; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Roll {
+        width: 320px;
+        VerticalLayout {
+            width: 320px;
+            alignment: start;
+            spacing: 14px;
+            TimeCard { }
+            TalkCard { }
+            // No need to type during a call, and this keeps the buttons below in view.
+            if App.call == 0: SayCard { }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn {
+                    horizontal-stretch: 1; preferred-width: 120px; min-height: 48px; font: 15px;
+                    enabled: App.connected;
+                    text: App.state == 1 ? @tr("Resume") : @tr("Pause");
+                    back: #0F1B1E; ink: #EAF2F0; border-width: 1px; border-color: #486064;
+                    clicked => { App.toggle-pause(); }
+                }
+                Btn {
+                    horizontal-stretch: 1; preferred-width: 120px; min-height: 48px; font: 15px;
+                    enabled: App.connected;
+                    text: App.state == 2 ? @tr("Unlock") : @tr("Lock PC");
+                    back: #0F1B1E; ink: #FFB797; border-width: 1px; border-color: #FF9C73;
+                    clicked => { App.toggle-lock(); }
+                }
+            }
+            Btn {
+                min-height: 48px; font: 15px;
+                enabled: App.connected;
+                text: App.control ? @tr("Give the PC back to {}", App.child) : @tr("Take over the PC");
+                back: App.control ? #FFCB47 : #2B4146; ink: App.control ? #1B1604 : #EAF2F0;
+                clicked => { App.toggle-control(); }
+            }
+            Btn {
+                min-height: 48px; font: 15px;
+                enabled: App.connected;
+                text: App.control ? @tr("Full screen") : @tr("Take over in full screen");
+                back: #2B4146; ink: #EAF2F0;
+                clicked => { App.toggle-full(); }
+            }
+        }
+    }
+}
+
+component FullScreen inherits Rectangle {
+    property <bool> bar: true;
+    property <bool> choose: App.control && App.game != "" && !App.game-playing;
+    background: #000000;
+    Screen { y: App.notch; width: 100%; height: parent.height - App.notch; background: #000000; tell: true; }
+    // The bar at the top comes back when you move the mouse there.
+    edge := TouchArea {
+        x: (root.width - self.width) / 2; y: 0;
+        width: max(760px, row.preferred-width); height: App.notch + (root.bar ? 76px : 4px);
+        changed has-hover => { if (self.has-hover) { root.bar = true; } }
+    }
+    // The bar stays while you still have to choose what happens to the game.
+    if App.job: Rectangle {
+        x: root.width - self.width - 20px; y: root.height - self.height - 20px; width: 420px; height: 60px;
+        JobBar { width: 100%; }
+    }
+    if root.bar || App.control-note != "" || root.choose: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: App.notch + 8px;
+        width: row.preferred-width; height: 56px;
+        border-radius: 14px;
+        background: #0F1B1E;
+        border-width: 1px; border-color: #486064;
+    }
+    row := HorizontalLayout {
+        visible: root.bar || App.control-note != "" || root.choose;
+        x: (root.width - self.preferred-width) / 2;
+        y: App.notch + 8px;
+        width: self.preferred-width; height: 56px;
+        padding: 6px; padding-left: 18px; spacing: 8px;
+        Text {
+            text: App.control-note != "" ? App.control-note : !App.control ? @tr("You're watching")
+                : root.choose ? @tr("{} is in {}", App.child, App.game) : @tr("You're controlling the PC");
+            color: #FFCB47; font-size: 15px; vertical-alignment: center;
+        }
+        if root.choose && App.game-playable: Btn { text: @tr("Control the game"); back: #2B4146; ink: #EAF2F0; clicked => { App.game-play(true); } }
+        if App.control: ShellRow { }
+        Btn { text: App.call == 0 ? @tr("Talk") : @tr("Hang up"); back: App.call == 0 ? #EAF2F0 : #FF9C73; ink: #0F1B1E; clicked => { App.toggle-call(); } }
+        Btn { text: App.fill ? @tr("Correct shape") : @tr("Fill screen"); back: #0F1B1E; ink: #B7C8C6; weight: 500; clicked => { App.toggle-fill(); } }
+        Btn { text: App.control ? @tr("Give back") : @tr("Take over"); back: #0F1B1E; ink: #B7C8C6; weight: 500; clicked => { App.toggle-control(); } }
+        Btn { text: @tr("Close"); label: @tr("Close full screen"); back: #FFCB47; ink: #1B1604; clicked => { App.toggle-full(); } }
+    }
+    Timer { interval: 3s; running: root.bar && !edge.has-hover; triggered => { root.bar = false; } }
+}
+
+export component MainWindow inherits Window {
+    title: "Sidekid";
+    background: App.full ? #000000 : #0F1B1E;
+    icon: @image-url("icon.png");
+    preferred-width: 1180px;
+    preferred-height: 900px;
+    // Has to fit on a small laptop too; what does not fit there can be scrolled.
+    min-width: 1080px;
+    min-height: 560px;
+    changed height => { App.window-height = self.height; }
+    default-font-size: 15px;
+
+    if !App.paired: PairScreen { }
+    if App.paired && App.full: FullScreen { }
+    if App.paired && !App.full: VerticalLayout {
+        padding: 24px;
+        padding-top: 14px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 14px;
+            height: 38px;
+            Text { text: App.headline; color: #EAF2F0; font-size: 20px; font-weight: 650; vertical-alignment: center; }
+            Text { text: App.subline; color: #9DB2B1; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            HorizontalLayout {
+                spacing: 4px;
+                Tab { index: 0; text: @tr("Screen"); }
+                Tab { index: 1; text: @tr("Processes"); }
+                Tab { index: 5; text: @tr("Files"); }
+                Tab { index: 6; text: @tr("Sound"); }
+                Tab { index: 2; text: @tr("Times"); }
+                Tab { index: 3; text: @tr("Week"); }
+                Tab { index: 4; text: App.can-update ? @tr("PC  •") : @tr("PC"); }
+            }
+            Btn {
+                min-height: 36px;
+                text: App.pinned ? @tr("✓ Stays open") : @tr("Keep open");
+                label: App.pinned ? @tr("Stop keeping the window on top") : @tr("Keep the window on top");
+                back: App.pinned ? #FFCB47 : #0F1B1E; ink: App.pinned ? #1B1604 : #B7C8C6;
+                border-width: App.pinned ? 0 : 1px; border-color: #486064;
+                clicked => { App.toggle-pin(); }
+            }
+            Text { text: App.link-text; color: #9DB2B1; vertical-alignment: center; }
+        }
+        if App.tab == 0: ScreenTab { }
+        if App.tab == 1: ProcessTab { }
+        if App.tab == 3: WeekTab { }
+        if App.tab == 2: Roll { TimesTab { } }
+        if App.tab == 4: Roll { PcTab { } }
+        if App.tab == 5: FilesTab { }
+        if App.tab == 6: SoundTab { }
+        if App.job || App.job-done != "": JobBar { }
+    }
+    if App.dropping: DropHint { }
+}
+
+component Line inherits Rectangle { height: 1px; background: #D8E1E7; }
+
+export component Popover inherits Window {
+    title: App.child;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 400px;
+    default-font-size: 14px;
+
+    Rectangle {
+        background: #FAFCFD;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: #C9D5DD;
+        VerticalLayout {
+            padding: 16px;
+            spacing: 14px;
+            Screen { height: 207px; round: 10px; around: #FAFCFD; title-size: 26px; }
+            HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: App.app-name; color: #15202B; font-size: 22px; font-weight: 700; overflow: elide; }
+                    Text { text: App.short-line; color: #50606C; overflow: elide; }
+                }
+                Btn { width: 56px; enabled: App.connected; text: "− 15"; label: @tr("15 minutes less"); ring: #1D55BF; back: #E3EBF0; ink: #15202B; clicked => { App.add-minutes(-15); } }
+                Btn { width: 56px; enabled: App.connected; text: "+ 15"; label: @tr("15 minutes more"); ring: #1D55BF; back: #1D55BF; ink: #FFFFFF; clicked => { App.add-minutes(15); } }
+            }
+            Line { }
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: App.sent == "" ? @tr("Put on their screen") : @tr("On their screen: {}", App.sent); color: #50606C; overflow: elide; }
+                for t in [@tr("10 more minutes"), @tr("Dinner time!"), @tr("Take a break")]: Btn {
+                    enabled: App.connected; text: t; font: 15px; weight: 500; ring: #1D55BF;
+                    back: App.sent == t ? #CFE0EA : #EEF3F6; ink: #15202B;
+                    clicked => { App.say(t); }
+                }
+            }
+            Line { }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 150px; enabled: App.connected; ring: #1D55BF; text: App.state == 1 ? @tr("Resume") : @tr("Pause"); back: #E3EBF0; ink: #15202B; clicked => { App.toggle-pause(); } }
+                Btn { horizontal-stretch: 1; preferred-width: 150px; enabled: App.connected; ring: #1D55BF; text: App.state == 2 ? @tr("Unlock") : @tr("Lock PC"); back: #FBE3DA; ink: #8A2C10; clicked => { App.toggle-lock(); } }
+            }
+            Btn {
+                ring: #1D55BF; enabled: App.connected;
+                text: App.call == 0 ? @tr("Talk to {}", App.child) : App.call == 1 ? @tr("Connecting") : @tr("Hang up");
+                back: App.call == 0 ? #1D55BF : #FBE3DA; ink: App.call == 0 ? #FFFFFF : #8A2C10;
+                clicked => { App.toggle-call(); }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 150px; ring: #1D55BF; text: App.pinned ? @tr("✓ Stays open") : @tr("Keep open"); back: #FAFCFD; ink: #1D55BF; clicked => { App.toggle-pin(); } }
+                Btn { horizontal-stretch: 1; preferred-width: 150px; ring: #1D55BF; text: @tr("Open window"); back: #FAFCFD; ink: #1D55BF; clicked => { App.open-window(); } }
+            }
+        }
+    }
+}
+
+export component Nudge inherits Window {
+    title: App.child;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 400px;
+    default-font-size: 14px;
+
+    Rectangle {
+        background: #FAFCFD;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: #C9D5DD;
+        VerticalLayout {
+            padding: 16px;
+            spacing: 14px;
+            VerticalLayout {
+                spacing: 2px;
+                Text { text: App.left-min == 1 ? @tr("{} has 1 minute left", App.child) : @tr("{} has {} minutes left", App.child, App.left-min); color: #15202B; font-size: 16px; font-weight: 700; }
+                Text { text: App.nudge-line; color: #50606C; wrap: word-wrap; }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 150px; ring: #1D55BF; text: @tr("Let time end"); back: #E3EBF0; ink: #15202B; clicked => { App.close-nudge(); } }
+                Btn { horizontal-stretch: 1; preferred-width: 150px; ring: #1D55BF; text: @tr("Give 15 more min"); back: #1D55BF; ink: #FFFFFF; clicked => { App.add-minutes(15); App.close-nudge(); } }
+            }
+        }
+    }
+}
+
+export component MoreTime inherits Window {
+    title: App.child;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 400px;
+    default-font-size: 14px;
+
+    Rectangle {
+        background: #FAFCFD;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: #C9D5DD;
+        VerticalLayout {
+            padding: 16px;
+            spacing: 14px;
+            VerticalLayout {
+                spacing: 2px;
+                Text { text: @tr("{} asks for more time", App.child); color: #15202B; font-size: 18px; font-weight: 700; }
+                Text { text: App.ask-line; color: #50606C; wrap: word-wrap; }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 100px; ring: #1D55BF; text: @tr("Not now"); back: #E3EBF0; ink: #15202B; clicked => { App.answer(0); } }
+                Btn { horizontal-stretch: 1; preferred-width: 100px; ring: #1D55BF; text: @tr("15 min"); back: #1D55BF; ink: #FFFFFF; clicked => { App.answer(15); } }
+                Btn { horizontal-stretch: 1; preferred-width: 100px; ring: #1D55BF; text: @tr("30 min"); back: #1D55BF; ink: #FFFFFF; clicked => { App.answer(30); } }
+            }
+        }
+    }
+}
+
+export component Ringing inherits Window {
+    title: App.child;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 400px;
+    default-font-size: 14px;
+
+    Rectangle {
+        background: #FAFCFD;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: #C9D5DD;
+        VerticalLayout {
+            padding: 16px;
+            spacing: 14px;
+            VerticalLayout {
+                spacing: 2px;
+                Text { text: @tr("{} is calling", App.child); color: #15202B; font-size: 18px; font-weight: 700; }
+                Text { text: @tr("Answer to talk with {}.", App.child); color: #50606C; }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 150px; ring: #1D55BF; text: @tr("Not now"); back: #E3EBF0; ink: #15202B; clicked => { App.close-ring(); } }
+                Btn { horizontal-stretch: 1; preferred-width: 150px; ring: #1D55BF; text: @tr("Answer"); back: #1D55BF; ink: #FFFFFF; clicked => { App.close-ring(); App.toggle-call(); } }
+            }
+        }
+    }
+}

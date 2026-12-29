@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["proto", "lang", "files", "voice", "codec", "pc", "parent", "sign"]
+default-members = ["proto", "pc"]
+
+[workspace.package]
+version = "0.2.1"
+edition = "2024"
+publish = false
+license = "PolyForm-Noncommercial-1.0.0"
+repository = "https://github.com/xlnd47/sidekid"
+
+[workspace.dependencies]
+sidekid-proto = { path = "proto" }
+sidekid-lang = { path = "lang" }
+sidekid-voice = { path = "voice" }
+sidekid-files = { path = "files" }
+sidekid-codec = { path = "codec", default-features = false }
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+mdns-sd = "0.23"
+
+[profile.release]
+lto = "thin"
+strip = true
+# If something goes wrong, the whole program stops and Windows starts it again.
+panic = "abort"
