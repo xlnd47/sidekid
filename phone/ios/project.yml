@@ -1,0 +1,60 @@
+# For XcodeGen: `xcodegen` makes Sidekid.xcodeproj from this. See build-phone.sh.
+name: Sidekid
+options:
+  deploymentTarget: { iOS: "17.0" }
+  developmentLanguage: en
+settings:
+  base:
+    MARKETING_VERSION: "0.5.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  Sidekid:
+    type: application
+    platform: iOS
+    sources: [Sidekid]
+    entitlements:
+      path: Sidekid/Sidekid.entitlements
+      properties:
+        # To ring when Sidekid is closed. Apple changes this by itself for the App Store.
+        aps-environment: development
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.xlnd47.sidekid.phone
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_OBJC_BRIDGING_HEADER: Sidekid/sidekid.h
+        OTHER_LDFLAGS: "-lsidekid_phone -lresolv"
+        # The library also contains parts that only a Mac has; those are not used and have to go before linking.
+        DEAD_CODE_STRIPPING: YES
+        "LIBRARY_SEARCH_PATHS[sdk=iphoneos*]": "$(PROJECT_DIR)/../../target/phone/aarch64-apple-ios/release"
+        "LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]": "$(PROJECT_DIR)/../../target/phone/aarch64-apple-ios-sim/release"
+        "ARCHS[sdk=iphonesimulator*]": arm64
+    dependencies:
+      - sdk: AudioToolbox.framework
+      - sdk: Network.framework
+      - sdk: Security.framework
+      - sdk: SystemConfiguration.framework
+      - sdk: CoreFoundation.framework
+      - sdk: AVFAudio.framework
+      - sdk: AVFoundation.framework
+      - sdk: CallKit.framework
+      - sdk: PushKit.framework
+    info:
+      path: Sidekid/Info.plist
+      properties:
+        CFBundleDisplayName: Sidekid
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleLocalizations: [en, nl]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # A call goes on when you lock the phone, and the child can make it ring.
+        UIBackgroundModes: [audio, voip]
+        # Tapping on a missed call.
+        NSUserActivityTypes: [INStartCallIntent]
+        NSMicrophoneUsageDescription: To talk with your child. The microphone is only open during a call.
+        NSCameraUsageDescription: To scan the pairing code on your computer.
+        NSFaceIDUsageDescription: To make sure it is you when you are not at home.
+        NSLocalNetworkUsageDescription: To find the PC of your child on your home network.
+        NSBonjourServices: [_sidekid._tcp]
+        ITSAppUsesNonExemptEncryption: false

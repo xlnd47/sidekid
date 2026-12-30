@@ -16,3 +16,6 @@ sha2 = "0.10"
 getrandom = "0.3"
 ed25519-dalek = "3"
 hex = "0.4"
+hkdf = "0.12"
+# The same one as in iroh, so there is only one to keep an eye on.
+ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }

@@ -12,8 +12,8 @@ struct Current {
 static CURRENT: Mutex<Option<Current>> = Mutex::new(None);
 
 /// Opens the microphone and the sound. Returns what is wrong with the microphone, if anything is.
-pub fn start(headphones: bool, send: impl FnMut(Vec<u8>) + Send + 'static) -> anyhow::Result<Option<String>> {
-    let talk = Talk::start(!headphones, || {}, send)?;
+pub fn start(send: impl FnMut(Vec<u8>) + Send + 'static) -> anyhow::Result<Option<String>> {
+    let talk = Talk::start(|| {}, send)?;
     let problem = talk.no_mic.clone();
     *CURRENT.lock().unwrap() = Some(Current { talk, since: Instant::now() });
     Ok(problem)
@@ -34,12 +34,6 @@ pub fn hear(frame: &[u8]) {
 pub fn mute(on: bool) {
     if let Some(c) = &*CURRENT.lock().unwrap() {
         c.talk.mute(on);
-    }
-}
-
-pub fn headphones(on: bool) {
-    if let Some(c) = &*CURRENT.lock().unwrap() {
-        c.talk.set_guard(!on);
     }
 }
 

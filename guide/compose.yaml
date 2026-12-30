@@ -1,0 +1,24 @@
+# For Coolify, or for Docker on your own server. The guide speaks plain HTTP: whatever is in front of it (Coolify does this
+# by itself) takes care of https. Fill in SIDEKID_GUIDE_TOKENS with the fingerprint that `sidekid-guide new-token` gives.
+services:
+  guide:
+    build:
+      context: ..
+      dockerfile: guide/Dockerfile
+    environment:
+      SIDEKID_GUIDE_TOKENS: ${SIDEKID_GUIDE_TOKENS:?make one with new-token}
+      # Only to let phones ring, see README.md.
+      SIDEKID_GUIDE_APPLE: ${SIDEKID_GUIDE_APPLE:-}
+      PORT: "3340"
+    expose: ["3340"]
+    restart: unless-stopped
+    # It writes nothing and needs no rights.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 128
+    # Also the most lines at the same time, so nobody can fill the server with them.
+    ulimits: { nofile: { soft: 2048, hard: 2048 } }
+    cpus: 1
+    logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }

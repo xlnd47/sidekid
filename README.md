@@ -5,11 +5,12 @@
 <p align="center"><img src="docs/screen.png" width="820" alt="The Sidekid window: the game on the left, the play time that is left on the right"></p>
 
 Your child is gaming upstairs on a Windows PC and you are downstairs on your own computer. With Sidekid you see what they play,
-you talk with them through their headphones, you agree on screen time, and you help out when something does not work, as
+you talk with them while they play, you agree on screen time, and you help out when something does not work, as
 if you had a remote desktop to their PC. Whether it is Minecraft, Roblox, Fortnite or homework.
 
 It is made by a parent for their own child, and it is **not a spying tool**: whoever plays can always see that you are
-there. Everything stays on your home network. There is no account, no server and no telemetry.
+there. Everything stays on your home network, unless you turn on [reaching it from outside](#from-outside-the-house)
+yourself. There is no account and no telemetry.
 
 > **Beta.** So far Sidekid is used in one family, on one PC. Expect rough edges, and please
 > [tell us](https://github.com/xlnd47/sidekid/issues) about them.
@@ -17,14 +18,17 @@ there. Everything stays on your home network. There is no account, no server and
 ## What it does
 
 - **See and watch.** What is being played, since when, and a small live picture that the game does not notice.
-- **Talk.** Both ways, through their headphones. The game goes quieter by itself while you talk. Your child can call you
-  too, with **Call home** on the desktop.
+- **Talk.** Both ways, with headphones or a speaker. The game goes quieter by itself while you talk. Your child can call
+  you too, with **Call home** on the desktop.
 - **Screen time.** Per day how long, from when and until when. A warning at 10, 5 and 1 minutes before the end.
 - **"Can I play a bit longer?"** Your child asks with one click, you answer with one click: 15 minutes, 30 minutes, or not
   now. After a no it takes ten minutes before they can ask again.
 - **Help.** Take over mouse and keyboard, sharp and full screen, including the consent question of Windows.
 - **Files.** Drag them onto the window, or copy and paste between the two computers.
 - **And more.** Volume per program, a list of what is running, blocking a program, an overview per week, waking the PC.
+
+- **From anywhere, on your iPhone.** Talk with them and give time when you are not at home, and your phone rings when they
+  call. This part is [experimental](#from-outside-the-house).
 
 <table><tr>
 <td><img src="docs/week.png" alt="The week: play time per day and per game"></td>
@@ -41,6 +45,8 @@ This is on purpose, and there is no setting to turn it off.
   talk, it stays, and waits until the end of a full-screen game.
 - A call always starts and ends with a chime, and turns the sound on if it was off. The microphone is only open during a
   call.
+- During a call the PC also hears what it plays itself. That only serves to take the game and your own voice out of the
+  microphone, and it never leaves the PC.
 - Nothing is recorded: no pictures, no sound.
 
 Tell your child what Sidekid does before you install it. It works best as something you do together.
@@ -87,13 +93,29 @@ Want to be sure that the file is ours? Compare it with `SHA256SUMS.txt` on the
 For the picture, Sidekid uses a codec that Cisco gives away for free, on the condition that you get it from Cisco itself.
 So each of the two programs fetches it once from `ciscobinary.openh264.org`, checks that it is exactly the right file, and
 keeps it. Cisco then sees an internet address, like every website does, and nothing about you or your child. That is the
-only time Sidekid uses the internet. You can turn the picture off on the **PC** tab.
+only time Sidekid uses the internet by itself. You can turn the picture off on the **PC** tab.
 
 ### Updating and removing
 
 Download the new app for yourself. The version for the PC of your child comes along inside: a dot next to **PC** tells you
 when there is one, and updating is one click. To remove Sidekid, use the list of installed apps in Windows, or drag the app
 to the Trash on a Mac.
+
+## From outside the house
+
+With the app for the iPhone you can talk with your child and give play time from anywhere, and your phone rings when they
+choose **Call home**, also when it is locked. Watching, taking over and files only work at home.
+
+**This is experimental, and off unless you turn it on.** One family uses it. No independent expert has checked it yet. For now
+you also have to do some things yourself:
+
+- **The app for the iPhone.** It is not in the App Store yet. Until then you build it on a Mac with Xcode, see
+  [`phone/build-phone.sh`](phone/build-phone.sh). At home it works without anything else.
+- **A guide.** A small server of your own that lets the phone and the PC find each other, see [guide](guide/README.md). It
+  cannot listen in.
+
+How it is protected, also against the quantum computers of later, and what it does not protect against:
+[SECURITY.md](SECURITY.md#from-outside-the-house).
 
 ## Building
 
@@ -129,7 +151,8 @@ Just curious? `cargo run -p sidekid-pc` starts a simulated PC on your Mac. See [
 
 ## Good to know
 
-- It works at home only: both computers have to be on the same network.
+- The two computers have to be on the same network. Only the app for the iPhone can also reach the PC from
+  [outside the house](#from-outside-the-house).
 - One child and one PC for now, and only the main screen.
 - The app for parents with Windows is new. It is tested automatically on Windows, but nobody has used it day to day yet.
 - If your child has an administrator account, they can stop the program. With a standard account you cannot operate Task
@@ -139,6 +162,7 @@ Just curious? `cargo run -p sidekid-pc` starts a simulated PC on your Mac. See [
 
 ## What is next
 
+- The app for the iPhone in the App Store, and a guide that you do not have to run yourself.
 - More to agree on: time per game, and programs for school that do not count.
 - More than one child.
 
@@ -151,7 +175,7 @@ allow? Ask.
 
 Everyone can read the source, but because of that one rule Sidekid is not "open source" in the strict sense.
 
-Extras may come later that are paid and not in this repository. The name and logo are explained in
+Later there may be things that cost money, such as a guide that we run for you, or extras that are not in this repository. The name and logo are explained in
 [TRADEMARKS.md](TRADEMARKS.md), what we build on in [NOTICE.md](NOTICE.md).
 
 The picture is sent as H.264, with [OpenH264](https://www.openh264.org). In some countries there are patents on H.264. Cisco

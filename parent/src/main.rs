@@ -2,6 +2,7 @@
 
 mod client;
 mod keys;
+mod phone;
 mod os;
 mod settings;
 mod talk;
@@ -120,6 +121,16 @@ struct Main {
     focused: Cell<bool>,
     pinned: Cell<bool>,
     keep_shape: Cell<bool>,
+    /// The devices that may come in from outside, in the order of the list.
+    away: RefCell<Vec<sidekid_proto::DeviceId>>,
+    /// The first one of those that you never said is yours.
+    stranger: RefCell<Option<sidekid_proto::Device>>,
+    /// The phones that wait for you, in the order of the screen.
+    at_the_door: RefCell<Vec<(String, sidekid_proto::DeviceId)>>,
+    /// When that list last changed.
+    door_moved: Cell<Option<Instant>>,
+    /// How many times the square for the phone was shown, so an old clock does not close a new one.
+    phone_turn: Cell<u32>,
     /// Why there was no picture the last time we looked.
     picture_problem: RefCell<Option<String>>,
     /// Has the window been made to fit this screen?
@@ -176,6 +187,11 @@ impl Main {
             focused: Cell::new(true),
             pinned: Cell::new(false),
             keep_shape: Cell::new(false),
+            away: RefCell::default(),
+            stranger: RefCell::default(),
+            at_the_door: RefCell::default(),
+            door_moved: Cell::new(None),
+            phone_turn: Cell::new(0),
             picture_problem: RefCell::default(),
             fitted: Cell::new(false),
             active: Cell::new(true),
@@ -253,16 +269,6 @@ impl Main {
             k.each(|a| a.set_muted(on));
         });
         app.on_toggle_mute(move || f(0));
-        let f = send(|k, _| {
-            let on = !k.window.global::<App>().get_headphones();
-            talk::headphones(on);
-            k.each(|a| a.set_headphones(on));
-            if let Some(p) = &mut *k.pairing.borrow_mut() {
-                p.headphones = on;
-                let _ = settings::save(p);
-            }
-        });
-        app.on_toggle_headphones(move || f(0));
         let f = send(|k, _| drop(k.ringing.hide()));
         app.on_close_ring(move || f(0));
         app.on_answer(send(|k, minutes| {
@@ -419,13 +425,68 @@ impl Main {
             k.connected.set(false);
             *k.status.borrow_mut() = None;
             k.set_full(false);
+            let back = k.pairing.borrow().is_some();
             k.each(|a| {
                 a.set_paired(false);
+                a.set_can_go_back(back);
                 a.set_tab(0);
             });
             k.refresh();
         });
         app.on_pair_again(move || f(0));
+        let f = send(|k, _| {
+            let kept = k.pairing.borrow().clone();
+            if let Some(p) = kept {
+                k.connect(p);
+            }
+        });
+        app.on_keep_pairing(move || f(0));
+        let me = Rc::downgrade(self);
+        app.on_turn_on_away(move |text| {
+            let Some(k) = me.upgrade() else { return };
+            match view::invitation(&text) {
+                Some(guide) => {
+                    k.each(|a| a.set_away_error("".into()));
+                    k.send(ToPc::SetAway(Some(guide)));
+                }
+                None => k.each(|a| a.set_away_error(t!("That is not a complete invitation of a guide.").into())),
+            }
+        });
+        let f = send(|k, _| k.send(ToPc::SetAway(None)));
+        app.on_turn_off_away(move || f(0));
+        let f = send(|k, _| k.send(ToPc::LetIn));
+        app.on_let_in(move || f(0));
+        let f = send(|k, _| k.send(ToPc::NewCode));
+        app.on_new_code(move || f(0));
+        let f = send(|k, ours| {
+            let Some(d) = k.stranger.take() else { return };
+            k.each(|a| a.set_new_phone("".into()));
+            if ours == 0 {
+                return k.send(ToPc::Forget(d.id));
+            }
+            k.is_ours(d.id);
+        });
+        let me = Rc::downgrade(self);
+        app.on_welcome_phone(move |check| {
+            let Some(k) = me.upgrade() else { return };
+            // Something just moved on the screen, so this click may have been meant for something else.
+            if k.door_moved.get().is_some_and(|t| t.elapsed() < Duration::from_secs(1)) {
+                return;
+            }
+            let id = k.at_the_door.borrow().iter().find(|(c, _)| *c == check.as_str()).map(|(_, id)| *id);
+            if let Some(id) = id {
+                k.is_ours(id);
+                k.send(ToPc::Welcome(id));
+            }
+        });
+        app.on_new_phone_is_ours(move |ours| f(ours as i32));
+        app.on_forget_device(send(|k, i| {
+            if let Some(id) = k.away.borrow().get(i as usize) {
+                k.send(ToPc::Forget(*id));
+            }
+        }));
+        let f = send(|k, on| k.show_phone_code(on == 1));
+        app.on_show_phone_code(move |on| f(on as i32));
         let me = Rc::downgrade(self);
         app.on_rename(move |name| {
             if let Some(k) = me.upgrade()
@@ -516,6 +577,27 @@ impl Main {
             return Some(t!("You turned off the picture. You can turn it on again under PC."));
         }
         sidekid_codec::problem()
+    }
+
+    /// The square for the phone. It gives access to the pc, so it does not stay on the screen by itself.
+    fn show_phone_code(&self, on: bool) {
+        let at = self.client.borrow().as_ref().and_then(Client::address);
+        let square = self.pairing.borrow().as_ref().filter(|_| on).and_then(|p| phone::square(p, at).ok());
+        let Some(square) = square else { return self.each(|a| a.set_phone_code_shown(false)) };
+        let image = slint::Image::from_rgb8(square);
+        self.each(|a| {
+            a.set_phone_code(image.clone());
+            a.set_phone_code_shown(true);
+        });
+        let turn = self.phone_turn.get() + 1;
+        self.phone_turn.set(turn);
+        Timer::single_shot(Duration::from_secs(120), move || {
+            with(move |k| {
+                if k.phone_turn.get() == turn {
+                    k.show_phone_code(false);
+                }
+            })
+        });
     }
 
     fn set_picture(&self, on: bool) {
@@ -701,8 +783,7 @@ impl Main {
             return self.each(|a| a.set_call_note(note.as_str().into()));
         }
         let Some(client) = self.client.borrow().clone() else { return };
-        let headphones = self.pairing.borrow().as_ref().is_some_and(|p| p.headphones);
-        match talk::start(headphones, move |frame| client.send(ToPc::Voice(frame))) {
+        match talk::start(move |frame| client.send(ToPc::Voice(frame))) {
             Ok(problem) => {
                 let note = problem.map(|why| t!("You can hear {}, but {} cannot hear you: {}.", lang::child(), lang::child(), why)).unwrap_or(note);
                 self.each(|a| {
@@ -819,6 +900,15 @@ impl Main {
             }
         };
         self.send(ToPc::Power(power));
+    }
+
+    fn is_ours(&self, id: sidekid_proto::DeviceId) {
+        if let Some(p) = &mut *self.pairing.borrow_mut() {
+            // Only the ones that still exist, so this never grows.
+            p.phones.retain(|id| self.away.borrow().contains(id));
+            p.phones.push(id);
+            let _ = settings::save(p);
+        }
     }
 
     /// A note that goes away after six seconds.
@@ -993,11 +1083,11 @@ impl Main {
             address,
             card: None,
             fast: false,
-            headphones: false,
             pinned: false,
             no_picture: false,
             keep_shape: false,
             language: lang::current().into(),
+            phones: vec![],
         };
         if let Err(e) = settings::save(&pairing) {
             return self.each(|a| a.set_pair_error(t!("Saving did not work: {}", format!("{e:#}")).into()));
@@ -1018,7 +1108,6 @@ impl Main {
             a.set_sharp(!pairing.fast);
             a.set_picture_on(!pairing.no_picture);
             a.set_can_wake(pairing.card.is_some());
-            a.set_headphones(pairing.headphones);
             a.set_fill(!pairing.keep_shape);
         });
         self.keep_shape.set(pairing.keep_shape);
@@ -1216,6 +1305,33 @@ impl Main {
                     place_top_right(w);
                     Timer::single_shot(Duration::from_secs(30), || with(|k| drop(k.ringing.hide())));
                 }
+            }
+            News::RingOver => drop(self.ringing.hide()),
+            News::NewCode(code) => {
+                let Ok(code) = PairCode::parse(&code) else { return };
+                let Some(mut pairing) = self.pairing.borrow().clone() else { return };
+                pairing.code = code;
+                pairing.phones.clear();
+                let kept = settings::save(&pairing);
+                self.show_phone_code(false);
+                self.connect(pairing);
+                self.toast(match kept {
+                    Ok(()) => t!("There is a new pairing code, and this computer already has it. Pair your phones again."),
+                    // It works until you close the app; after that you need to fill it in once.
+                    Err(e) => t!("There is a new pairing code, but this computer could not keep it: {}. Open Sidekid on the PC to see it.", format!("{e:#}")),
+                });
+            }
+            News::Away(away) => {
+                self.each(|a| view::away(a, &away));
+                *self.away.borrow_mut() = away.devices.iter().map(|d| d.id).collect();
+                let waiting: Vec<_> = away.waiting.iter().map(|w| (w.check.clone(), w.id)).collect();
+                if self.at_the_door.replace(waiting.clone()) != waiting {
+                    self.door_moved.set(Some(Instant::now()));
+                }
+                *self.stranger.borrow_mut() =
+                    away.devices.into_iter().find(|d| !self.pairing.borrow().as_ref().is_some_and(|p| p.phones.contains(&d.id)));
+                let name = self.stranger.borrow().as_ref().map_or(String::new(), |d| d.name.clone());
+                self.each(|a| a.set_new_phone(name.as_str().into()));
             }
             News::Asking(false) => drop(self.more_time.hide()),
             // It stays until someone answers, here or elsewhere, or until the pc lets the question go.
@@ -1680,6 +1796,11 @@ fn shots(k: &Rc<Main>) -> Option<Timer> {
             for line in text.lines() {
                 match line.split_once(' ').unwrap_or((line, "")) {
                     ("window", _) => k.open_window(),
+                    ("phone", on) => k.show_phone_code(on == "1"),
+                    ("away", text) if !text.is_empty() => k.window.global::<App>().invoke_turn_on_away(text.into()),
+                    ("newcode", _) => k.window.global::<App>().invoke_new_code(),
+                    ("welcome", check) => k.window.global::<App>().invoke_welcome_phone(check.into()),
+                    ("away", _) => k.window.global::<App>().invoke_turn_off_away(),
                     ("picture", on) => k.set_picture(on == "1"),
                     ("size", wh) => {
                         if let Some((w, h)) = wh.split_once(' ') {
@@ -1781,6 +1902,8 @@ fn shots(k: &Rc<Main>) -> Option<Timer> {
                     ("minutes", m) => k.send(ToPc::AddMinutes(m.parse().unwrap_or(0))),
                     ("answer", m) => k.window.global::<App>().invoke_answer(m.parse().unwrap_or(0)),
                     ("pair", c) => k.pair(c, "127.0.0.1", "Sam"),
+                    ("pair-again", _) => k.window.global::<App>().invoke_pair_again(),
+                    ("keep", _) => k.window.global::<App>().invoke_keep_pairing(),
                     ("language", code) => k.window.global::<App>().invoke_set_language(code.into()),
                     _ => eprintln!("unknown: {line}"),
                 }

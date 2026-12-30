@@ -19,6 +19,8 @@ The name and logo of Sidekid are not part of that licence, see [TRADEMARKS.md](T
   fetch it from Cisco, under the terms in [codec/CISCO_LICENSE.txt](codec/CISCO_LICENSE.txt): OpenH264 Video Codec provided
   by Cisco Systems, Inc.
 - [cpal](https://github.com/RustAudio/cpal) for calls, Apache-2.0.
+- [sonora](https://github.com/dignifiedquire/sonora) against echo during a call, a Rust version of the audio processing of
+  WebRTC, © The WebRTC project authors and dignifiedquire, BSD-3-Clause.
 - [snow](https://github.com/mcginty/snow) for the encrypted line, Apache-2.0 or MIT.
 
 And many smaller libraries. `python3 tools/licenses.py` prints all of them with their licences; the same list is inside

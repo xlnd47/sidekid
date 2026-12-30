@@ -1,10 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["proto", "lang", "files", "voice", "codec", "pc", "parent", "sign"]
+members = ["proto", "lang", "files", "voice", "codec", "pc", "parent", "phone/core", "away", "guide", "sign"]
 default-members = ["proto", "pc"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.5.0"
 edition = "2024"
 publish = false
 license = "PolyForm-Noncommercial-1.0.0"
@@ -15,6 +15,7 @@ sidekid-proto = { path = "proto" }
 sidekid-lang = { path = "lang" }
 sidekid-voice = { path = "voice" }
 sidekid-files = { path = "files" }
+sidekid-away = { path = "away" }
 sidekid-codec = { path = "codec", default-features = false }
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

@@ -1,11 +1,49 @@
 //! From the pc's numbers to the sentences on your screen.
 
-use crate::{App, Bar, DayRow, EventRow, FileRow, GameRow, PlaceRow, ProcRow, Seg, VolumeRow};
+use crate::{App, AwayDevice, WaitingPhone, Bar, DayRow, EventRow, FileRow, GameRow, PlaceRow, ProcRow, Seg, VolumeRow};
 use chrono::{DateTime, Datelike, Local, NaiveDate, TimeZone};
 use sidekid_lang::{self as lang, t};
 use sidekid_proto::files::Folder;
 use sidekid_proto::{DAY_END, DayRule, DayStat, EventKind, Group, Mixer, Mode, Schedule, Snapshot, Status};
 use slint::{Color, Model, ModelRc, VecModel};
+
+/// The card about reaching the pc from outside the house.
+pub fn away(a: &App, away: &sidekid_proto::Away) {
+    let host = away.guide.split("://").last().unwrap_or_default().trim_end_matches('/');
+    a.set_away_on(!away.guide.is_empty());
+    a.set_away_letting_in(away.letting_in);
+    a.set_away_line(
+        match (away.guide.is_empty(), away.devices.is_empty(), away.online) {
+            (true, ..) => String::new(),
+            _ if away.letting_in => t!("Open Sidekid now on the phone that may come in, here at home. You have five minutes."),
+            (_, true, _) => t!("On, through {}, but no phone may come in yet.", host),
+            (_, _, true) => t!("On, through {}.", host),
+            (_, _, false) => t!("On, but {} does not answer right now.", host),
+        }
+        .into(),
+    );
+    let devices: Vec<AwayDevice> = away
+        .devices
+        .iter()
+        .map(|d| {
+            let seen = match d.last_seen {
+                0 => t!("not used outside yet"),
+                t => t!("last from outside on {}", Local.timestamp_opt(t, 0).single().map_or(String::new(), |t| t.format("%d-%m, %H:%M").to_string())),
+            };
+            AwayDevice { name: d.name.as_str().into(), seen: seen.into() }
+        })
+        .collect();
+    a.set_away_devices(ModelRc::new(VecModel::from(devices)));
+    let waiting = away.waiting.iter().map(|w| WaitingPhone { name: w.name.as_str().into(), check: w.check.as_str().into() });
+    a.set_waiting_phones(ModelRc::new(VecModel::from(waiting.collect::<Vec<_>>())));
+}
+
+/// `https://guide.example#token`, as whoever set up the guide got it.
+pub fn invitation(text: &str) -> Option<sidekid_proto::Guide> {
+    let (url, token) = text.trim().split_once('#')?;
+    let url = url.trim_end_matches('/');
+    (url.contains("://") && !token.is_empty()).then(|| sidekid_proto::Guide { url: url.into(), token: token.into() })
+}
 
 pub fn fill(a: &App, s: Option<&Status>) {
     let Some(s) = s else {

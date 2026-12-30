@@ -4,10 +4,14 @@
 mod demo;
 mod apps;
 mod asks;
+mod away;
 mod duck;
 mod engine;
+mod gate;
 #[cfg(any(windows, test))]
 mod guard;
+#[cfg(windows)]
+mod doorwin;
 #[cfg(windows)]
 mod guardwin;
 #[cfg(windows)]
@@ -44,6 +48,9 @@ fn log(line: &str) {
 /// Outside Windows only the simulated pc runs, to test the Mac app with.
 #[cfg(not(windows))]
 fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some(away::DOOR_ARG) {
+        return sidekid_away::stand_guard(std::io::stdin(), std::io::stdout());
+    }
     let code = match std::env::var("SIDEKID_CODE") {
         Ok(text) => sidekid_proto::PairCode::parse(&text)?,
         Err(_) => sidekid_proto::PairCode::generate()?,

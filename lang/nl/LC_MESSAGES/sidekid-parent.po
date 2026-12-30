@@ -37,17 +37,32 @@ msgstr "15 minuten extra"
 msgid "30 min"
 msgstr "30 min"
 
+msgid "Away from home"
+msgstr "Buitenshuis"
+
+msgid "Away from home is turned off."
+msgstr "Buitenshuis staat uit."
+
 msgid "Can I play a bit longer?"
 msgstr "Mag ik nog even?"
 
 msgid "Click to call home, right-click for more time"
 msgstr "Klik om naar huis te bellen, rechtsklik voor meer tijd"
 
+msgid "Back, keep the PC I had"
+msgstr "Terug, de pc van daarnet houden"
+
+msgid "Connect a phone"
+msgstr "Koppel een telefoon"
+
 msgid "For the picture, Sidekid gets one part from Cisco over the internet, once."
 msgstr "Voor het beeld haalt Sidekid één keer een deel op bij Cisco, via het internet."
 
 msgid "Getting the part for the picture from Cisco. That happens only once."
 msgstr "Het deel voor het beeld wordt opgehaald bij Cisco. Dat gebeurt maar één keer."
+
+msgid "Invitation of your guide"
+msgstr "Uitnodiging van je wegwijzer"
 
 msgid "Licences"
 msgstr "Licenties"
@@ -61,17 +76,77 @@ msgstr "Nu niet. Je kan het later nog eens vragen."
 msgid "On"
 msgstr "Aan"
 
+msgid "On, but {} does not answer right now."
+msgstr "Aan, maar {} antwoordt nu niet."
+
+msgid "On, through {}."
+msgstr "Aan, via {}."
+
+msgid "Open Sidekid now on the phone that may come in, here at home. You have five minutes."
+msgstr "Open Sidekid nu op de gsm die erbij mag, hier thuis. Je hebt vijf minuten."
+
+msgid "On, through {}, but no phone may come in yet."
+msgstr "Aan, via {}, maar er mag nog geen gsm binnen."
+
+msgid "Add a phone"
+msgstr "Voeg een gsm toe"
+
+msgid "First choose Add a phone in Sidekid on your computer."
+msgstr "Kies eerst Voeg een gsm toe in Sidekid op je computer."
+
+msgid "{} can now also reach the PC from outside the house."
+msgstr "{} kan nu ook van buitenshuis bij de pc."
+
+msgid "Open Sidekid on your iPhone, choose Scan the code and point the camera here."
+msgstr "Open Sidekid op je iPhone, kies Scan de code en richt de camera hierop."
+
 msgid "Picture"
 msgstr "Beeld"
+
+msgid "Remove"
+msgstr "Haal weg"
+
+msgid "Talk with {} from your phone when you are not at home. For that you need a guide: a small server that helps the two find each other and cannot listen in."
+msgstr "Praat met {} vanaf je gsm als je niet thuis bent. Daarvoor heb je een wegwijzer nodig: een kleine server die de twee elkaar laat vinden en niet kan meeluisteren."
+
+msgid "That is not a complete invitation of a guide."
+msgstr "Dat is geen volledige uitnodiging van een wegwijzer."
+
+msgid "That only works at home."
+msgstr "Dat werkt enkel thuis."
 
 msgid "That question has already been answered."
 msgstr "Op die vraag is al geantwoord."
 
+msgid "The PC no longer knows this device. Connect it again at home."
+msgstr "De pc kent dit toestel niet meer. Koppel het thuis opnieuw."
+
+msgid "The address has to start with https://"
+msgstr "Het adres moet beginnen met https://"
+
+msgid "The pairing code as a square"
+msgstr "De koppelcode als vierkant"
+
 msgid "The part for the picture could not be fetched from Cisco. Is there internet? We keep trying."
 msgstr "Het deel voor het beeld kon niet opgehaald worden bij Cisco. Is er internet? We blijven proberen."
 
+msgid "The sound on your phone does not start: {}."
+msgstr "Het geluid op je telefoon start niet: {}."
+
+msgid "There are too many devices. Remove one first."
+msgstr "Er zijn te veel toestellen. Haal er eerst een weg."
+
 msgid "This computer does not accept the part for the picture: {}"
 msgstr "Deze computer aanvaardt het deel voor het beeld niet: {}"
+
+msgid "Turn off"
+msgstr "Zet uit"
+
+msgid "Turn on"
+msgstr "Zet aan"
+
+msgid "Whoever scans this can do everything you can. Only show it to your own phone."
+msgstr "Wie dit scant, kan alles wat jij kan. Toon het enkel aan je eigen telefoon."
 
 msgid "You get {} more minutes"
 msgstr "Je krijgt er {} minuten bij"
@@ -280,9 +355,6 @@ msgstr "Hoe luid al het andere is terwijl jullie praten"
 msgid "How loud the game is while you talk"
 msgstr "Hoe luid het spel is terwijl jullie praten"
 
-msgid "I'm wearing headphones"
-msgstr "Ik draag een koptelefoon"
-
 msgid "Jan"
 msgstr "jan"
 
@@ -297,6 +369,9 @@ msgstr "Hou open"
 
 msgid "Keep the window on top"
 msgstr "Venster bovenaan houden"
+
+msgid "last from outside on {}"
+msgstr "laatst van buiten op {}"
 
 msgid "last week"
 msgstr "vorige week"
@@ -417,6 +492,9 @@ msgstr "geen geheugen voor het klembord"
 
 msgid "Not now"
 msgstr "Nu niet"
+
+msgid "not used outside yet"
+msgstr "nog niet buiten gebruikt"
 
 msgid "nothing is running"
 msgstr "er is niets bezig"
@@ -1336,6 +1414,9 @@ msgstr "{} %"
 msgid "{}'s PC is locked"
 msgstr "De pc van {} is vergrendeld"
 
+msgid "{}'s PC is off, or you have no internet"
+msgstr "De pc van {} staat uit, of je hebt geen internet"
+
 msgid "{}'s screen"
 msgstr "Het scherm van {}"
 
@@ -1366,8 +1447,38 @@ msgstr "‹ Terug"
 msgid "− 15 min"
 msgstr "− 15 min"
 
-msgid "✓ I'm wearing headphones"
-msgstr "✓ Ik draag een koptelefoon"
-
 msgid "✓ Stays open"
 msgstr "✓ Blijft open"
+
+msgid "Is “{}” your phone?"
+msgstr "Is “{}” jullie gsm?"
+
+msgid "It can now reach the PC from anywhere. Do you not know it? Then remove it."
+msgstr "Die kan nu van overal bij de pc. Ken je hem niet? Haal hem dan weg."
+
+msgid "Yes, it is ours"
+msgstr "Ja, die is van ons"
+
+msgid "Is this code on your phone?"
+msgstr "Staat deze code op je gsm?"
+
+msgid "“{}” also wants to reach the PC from outside the house. Another code, or none? Then do nothing."
+msgstr "“{}” wil ook van buitenshuis bij de pc. Een andere code, of geen? Doe dan niets."
+
+msgid "Yes, let it in"
+msgstr "Ja, laat binnen"
+
+msgid "That phone is no longer waiting. Choose Add a phone again."
+msgstr "Die gsm wacht niet meer. Kies opnieuw Voeg een gsm toe."
+
+msgid "There is a new pairing code, and this computer already has it. Pair your phones again."
+msgstr "Er is een nieuwe koppelcode, en deze computer kent ze al. Koppel je gsm's opnieuw."
+
+msgid "There is a new pairing code, but this computer could not keep it: {}. Open Sidekid on the PC to see it."
+msgstr "Er is een nieuwe koppelcode, maar deze computer kon ze niet bewaren: {}. Open Sidekid op de pc om ze te zien."
+
+msgid "Lost a phone, or does someone know the pairing code who should not? A new code shuts out every other phone and computer. After that you pair your own again."
+msgstr "Een gsm kwijt, of kent iemand de koppelcode die ze niet mag kennen? Een nieuwe code sluit elke andere gsm en computer buiten. Daarna koppel je die van jullie opnieuw."
+
+msgid "Make a new pairing code"
+msgstr "Maak een nieuwe koppelcode"

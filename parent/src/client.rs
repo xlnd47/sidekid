@@ -41,8 +41,13 @@ pub enum News {
     History(Vec<DayStat>),
     Call { on: bool, note: String },
     Ring,
+    /// Someone answered, or it took too long.
+    RingOver,
     /// The child asks for more time, or that is settled.
     Asking(bool),
+    /// Whether the pc can be reached from outside the house, and by whom.
+    Away(sidekid_proto::Away),
+    NewCode(String),
     Folder(Folder),
     ClipboardFiles { files: u32, bytes: u64 },
     Mixer(Mixer),
@@ -59,6 +64,8 @@ pub enum News {
 pub struct Client {
     tx: Sender<ToPc>,
     stop: Arc<AtomicBool>,
+    /// Where the pc was the last time we got through.
+    at: Arc<Mutex<Option<SocketAddr>>>,
 }
 
 impl Client {
@@ -67,8 +74,10 @@ impl Client {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
         let own = tx.clone();
-        std::thread::spawn(move || run(pairing, rx, own, news, stopped));
-        Self { tx, stop }
+        let at: Arc<Mutex<Option<SocketAddr>>> = Arc::default();
+        let place = at.clone();
+        std::thread::spawn(move || run(pairing, rx, own, news, stopped, &place));
+        Self { tx, stop, at }
     }
 
     pub fn send(&self, message: ToPc) {
@@ -78,6 +87,10 @@ impl Client {
     pub fn stop(&self) {
         self.stop.store(true, Ordering::SeqCst);
     }
+
+    pub fn address(&self) -> Option<SocketAddr> {
+        *self.at.lock().unwrap()
+    }
 }
 
 fn run(
@@ -86,12 +99,13 @@ fn run(
     own: Sender<ToPc>,
     news: impl Fn(News) + Send + Clone + 'static,
     stop: Arc<AtomicBool>,
+    at: &Mutex<Option<SocketAddr>>,
 ) {
     let found: Arc<Mutex<Vec<SocketAddr>>> = Arc::default();
     let _daemon = pairing.address.is_none().then(|| browse(found.clone()));
     let mut watching = None;
     while !stop.load(Ordering::SeqCst) {
-        match open(&pairing, &found).and_then(|s| talk(s, &commands, &own, &mut watching, &news, &stop)) {
+        match open(&pairing, &found, at).and_then(|s| talk(s, &commands, &own, &mut watching, &news, &stop)) {
             Ok(()) => return,
             Err(e) => news(News::Searching(format!("{e:#}"))),
         }
@@ -136,7 +150,7 @@ fn browse(found: Arc<Mutex<Vec<SocketAddr>>>) -> Result<ServiceDaemon> {
     Ok(daemon)
 }
 
-fn open(pairing: &Pairing, found: &Mutex<Vec<SocketAddr>>) -> Result<Line> {
+fn open(pairing: &Pairing, found: &Mutex<Vec<SocketAddr>>, at: &Mutex<Option<SocketAddr>>) -> Result<Line> {
     let addrs: Vec<SocketAddr> = match &pairing.address {
         Some(a) => {
             let with_port = if a.contains(':') { a.clone() } else { format!("{a}:{PORT}") };
@@ -151,7 +165,10 @@ fn open(pairing: &Pairing, found: &Mutex<Vec<SocketAddr>>) -> Result<Line> {
     for a in &addrs {
         let Ok(stream) = TcpStream::connect_timeout(a, Duration::from_secs(2)) else { continue };
         match sidekid_proto::connect(stream, &pairing.code) {
-            Ok(line) => return Ok(line),
+            Ok(line) => {
+                *at.lock().unwrap() = Some(*a);
+                return Ok(line);
+            }
             Err(e) => refused = Some(e),
         }
     }
@@ -196,8 +213,13 @@ fn talk(
                 ToMac::Schedule(s) => News::Schedule(s),
                 ToMac::History(h) => News::History(h),
                 ToMac::Call { on, note } => News::Call { on, note },
-                ToMac::Ring => News::Ring,
+                ToMac::Ring | ToMac::Ringing(true) => News::Ring,
+                ToMac::Ringing(false) => News::RingOver,
                 ToMac::Asking(on) => News::Asking(on),
+                ToMac::Away(away) => News::Away(away),
+                ToMac::NewCode(code) => News::NewCode(code),
+                // For a phone.
+                ToMac::Introduced { .. } | ToMac::Welcomed { .. } | ToMac::SmallVoice(_) => continue,
                 ToMac::Folder(f) => News::Folder(f),
                 ToMac::ClipboardFiles { files, bytes } => News::ClipboardFiles { files, bytes },
                 ToMac::Mixer(m) => News::Mixer(m),

@@ -1,0 +1,496 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ asks for more time": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vraagt meer tijd"
+          }
+        }
+      }
+    },
+    "%@ is paused": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ heeft pauze"
+          }
+        }
+      }
+    },
+    "%@ is playing %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ speelt %2$@"
+          }
+        }
+      }
+    },
+    "%@'s PC is locked": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pc van %@ is vergrendeld"
+          }
+        }
+      }
+    },
+    "%@'s PC is on": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pc van %@ staat aan"
+          }
+        }
+      }
+    },
+    "+ 15 min": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ 15 min"
+          }
+        }
+      }
+    },
+    "10 more minutes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog 10 minuten"
+          }
+        }
+      }
+    },
+    "15 min": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 min"
+          }
+        }
+      }
+    },
+    "30 min": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 min"
+          }
+        }
+      }
+    },
+    "Also outside the house?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ook buitenshuis?"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppel"
+          }
+        }
+      }
+    },
+    "Connecting to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden met %@"
+          }
+        }
+      }
+    },
+    "Dinner time!": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komen eten!"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppel los"
+          }
+        }
+      }
+    },
+    "Disconnect this phone": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppel deze telefoon los"
+          }
+        }
+      }
+    },
+    "Disconnect this phone from the PC?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze telefoon loskoppelen van de pc?"
+          }
+        }
+      }
+    },
+    "First set a code on this iPhone, in Settings. Otherwise anyone who finds it can reach %@'s PC.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stel eerst een toegangscode in op deze iPhone, bij Instellingen. Anders kan iedereen die hem vindt bij de pc van %@."
+          }
+        }
+      }
+    },
+    "From outside the house": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Van buitenshuis"
+          }
+        }
+      }
+    },
+    "Hang up": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hang op"
+          }
+        }
+      }
+    },
+    "Is this code in Sidekid on your computer too? Then let this phone in there, and keep this open until you did.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staat deze code ook in Sidekid op je computer? Laat deze gsm daar dan binnen, en hou dit open tot dat gebeurd is."
+          }
+        }
+      }
+    },
+    "minutes left": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "minuten over"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meer"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demp mij"
+          }
+        }
+      }
+    },
+    "No connection with %@'s PC": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen verbinding met de pc van %@"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu niet"
+          }
+        }
+      }
+    },
+    "Open Sidekid on your computer, go to PC and choose Connect a phone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sidekid op je computer, ga naar Pc en kies Koppel een telefoon."
+          }
+        }
+      }
+    },
+    "Pairing code": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppelcode"
+          }
+        }
+      }
+    },
+    "Play time is up": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De speeltijd is op"
+          }
+        }
+      }
+    },
+    "Point the camera at the square on your computer.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richt de camera op het vierkant op je computer."
+          }
+        }
+      }
+    },
+    "Scan the code": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan de code"
+          }
+        }
+      }
+    },
+    "Show that it is you, then you can reach %@'s PC.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toon dat jij het bent, dan bereik je de pc van %@."
+          }
+        }
+      }
+    },
+    "Speaker": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luidspreker"
+          }
+        }
+      }
+    },
+    "Talk to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Praat met %@"
+          }
+        }
+      }
+    },
+    "Talk with your child while they play": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Praat met je kind terwijl het speelt"
+          }
+        }
+      }
+    },
+    "That is not a pairing code of Sidekid.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat is geen koppelcode van Sidekid."
+          }
+        }
+      }
+    },
+    "The code could not be kept on this phone. Next time you have to scan it again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De code kon niet bewaard worden op deze telefoon. De volgende keer moet je ze opnieuw scannen."
+          }
+        }
+      }
+    },
+    "The sound on your phone does not start.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het geluid op je telefoon start niet."
+          }
+        }
+      }
+    },
+    "To reach the PC from outside the house.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om de pc van buitenshuis te bereiken."
+          }
+        }
+      }
+    },
+    "Type the code instead": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ de code liever in"
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontgrendel"
+          }
+        }
+      }
+    },
+    "What's your child's name?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoe heet je kind?"
+          }
+        }
+      }
+    },
+    "You are not at home": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent niet thuis"
+          }
+        }
+      }
+    },
+    "You are talking with %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je praat met %@"
+          }
+        }
+      }
+    },
+    "Your iPhone blocks the camera. Turn it on for Sidekid in Settings, or type the code.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je iPhone blokkeert de camera. Zet ze aan voor Sidekid in Instellingen, of typ de code."
+          }
+        }
+      }
+    },
+    "Your iPhone blocks the microphone. Turn it on for Sidekid in Settings.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je iPhone blokkeert de microfoon. Zet ze aan voor Sidekid in Instellingen."
+          }
+        }
+      }
+    },
+    "− 15 min": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "− 15 min"
+          }
+        }
+      }
+    },
+    "%@ is calling": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ belt"
+          }
+        }
+      }
+    },
+    "No connection with the PC.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen verbinding met de pc."
+          }
+        }
+      }
+    },
+    "%@ is no longer calling.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ belt niet meer."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

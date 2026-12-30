@@ -7,3 +7,6 @@
 *.bin
 /shots
 *.p12
+phone/ios/Sidekid.xcodeproj
+phone/ios/Sidekid/Info.plist
+phone/ios/Sidekid/Sidekid.entitlements

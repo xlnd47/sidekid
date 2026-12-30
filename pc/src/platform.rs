@@ -128,6 +128,10 @@ pub trait Platform: Send + Sync + 'static {
     fn on_ring(&self, ring: Box<dyn Fn() + Send + Sync>);
     /// The same for the button to ask for more time.
     fn on_ask(&self, ask: Box<dyn Fn() + Send + Sync>);
+    /// From now on this is the pairing code, also after a restart.
+    fn keep_code(&self, code: &sidekid_proto::PairCode) -> Result<()>;
+    /// Starts the part for outside the house, with as few rights as possible.
+    fn launch_door(&self) -> Result<crate::gate::Started>;
     /// Prepares a checked new version and has it installed.
     fn install_update(&self, bytes: &[u8]) -> Result<()>;
 }

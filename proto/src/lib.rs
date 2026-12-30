@@ -1,18 +1,20 @@
 //! What the Mac and the child's pc say to each other, and the encrypted line between them.
 
 mod code;
+mod device;
 pub mod files;
 mod link;
 pub mod update;
 
 pub use code::PairCode;
-pub use link::{Receiver, Sender, accept, connect};
+pub use device::{DeviceId, DeviceKey, Offer, introduce};
+pub use link::{Receiver, Sender, accept, accept_from_afar, connect, connect_from_afar};
 
 use serde::{Deserialize, Serialize};
 
 pub const PORT: u16 = 47821;
 /// Goes up with every new message. See `ToPc::since`.
-pub const PROTO: u16 = 3;
+pub const PROTO: u16 = 5;
 /// Sequence number of this version, set by the build script. Zero for test builds.
 pub const BUILD: u64 = parse(option_env!("SIDEKID_BUILD"));
 
@@ -103,6 +105,22 @@ pub enum ToPc {
     Shortcut,
     /// How many more minutes the child gets after asking; 0 is not now.
     Answer(u16),
+    /// Through this guide the pc can also be reached from outside the house; `None` closes that door.
+    SetAway(Option<Guide>),
+    /// A device that wants to be able to come in from afar too. `offer` is for its secret, `line` its public key for iroh.
+    Introduce { name: String, offer: Vec<u8>, line: [u8; 32] },
+    /// That device no longer gets in from afar.
+    Forget(DeviceId),
+    /// Devices at home may introduce themselves now, for a short while.
+    LetIn,
+    /// This one of those that wait may in from afar: the parent saw the same code on both screens.
+    Welcome(DeviceId),
+    /// Someone has the pairing code who should not: make another one. Everyone but the one who asks is out, from afar too.
+    NewCode,
+    /// The same as `Voice`, but small enough for the internet.
+    SmallVoice(Vec<u8>),
+    /// This is how that device can be made to ring when Sidekid is closed there; `None` when it no longer can.
+    Bell { id: DeviceId, bell: Option<Bell> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -158,9 +176,96 @@ impl ToPc {
         match self {
             ToPc::Shortcut => 2,
             ToPc::Answer(_) => 3,
+            ToPc::SetAway(_) | ToPc::Introduce { .. } | ToPc::Forget(_) | ToPc::LetIn | ToPc::Welcome(_) | ToPc::NewCode | ToPc::SmallVoice(_) => 4,
+            ToPc::Bell { .. } => 5,
             _ => 1,
         }
     }
+
+    /// May this come from outside the house? Only what the app on the phone needs is in this list. Whatever is not in it may
+    /// not: watching, taking over, files, programs, updates and letting in new devices only work at home.
+    pub fn works_from_afar(&self) -> bool {
+        matches!(
+            self,
+            ToPc::Hello { .. }
+                | ToPc::Ping
+                | ToPc::Say(_)
+                | ToPc::AddMinutes(_)
+                | ToPc::Answer(_)
+                | ToPc::Call(_)
+                | ToPc::SmallVoice(_)
+                // Only for itself, see to that.
+                | ToPc::Bell { .. }
+        )
+    }
+}
+
+/// The server that introduces the phone and the pc to each other when they are not on the same network. It passes on
+/// closed packets at most, and is not trusted with anything else.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Guide {
+    pub url: String,
+    /// So not everyone uses it.
+    pub token: String,
+}
+
+impl std::fmt::Debug for Guide {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Guide({})", self.url)
+    }
+}
+
+/// What Apple needs to know to make one phone ring. It says nothing about who that is, and only the owner of the app can do
+/// anything with it.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bell {
+    pub token: Vec<u8>,
+    /// For an app that did not come from the App Store.
+    pub sandbox: bool,
+}
+
+impl Bell {
+    /// Apple does not say how long they are, only that it can change. These days it is 32 bytes.
+    pub fn is_right(&self) -> bool {
+        (16..=100).contains(&self.token.len())
+    }
+}
+
+/// Not in a log.
+impl std::fmt::Debug for Bell {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Bell")
+    }
+}
+
+/// How the door to the outside stands.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct Away {
+    /// The address of the guide; empty if the door is closed.
+    pub guide: String,
+    /// Does the pc have a line to the guide right now?
+    pub online: bool,
+    /// May devices introduce themselves right now?
+    pub letting_in: bool,
+    pub devices: Vec<Device>,
+    /// The ones that did, and wait for a parent.
+    pub waiting: Vec<Waiting>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Waiting {
+    pub id: DeviceId,
+    pub name: String,
+    /// The same as on the screen of that device, see `DeviceKey::check`.
+    pub check: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Device {
+    pub id: DeviceId,
+    pub name: String,
+    /// Unix seconds; 0 if it never came in from afar.
+    pub last_seen: i64,
 }
 
 /// Audio goes over the line uncompressed: one channel, 48,000 samples a second, 16 bits (low byte first).
@@ -303,7 +408,7 @@ pub enum ToMac {
     /// Is there a call, and is there something to say about it?
     Call { on: bool, note: String },
     Voice(Vec<u8>),
-    /// The child is calling.
+    /// The child is calling. For an app with `PROTO` 4 or lower; the others get `Ringing`.
     Ring,
     /// From version 6.
     Folder(files::Folder),
@@ -317,6 +422,19 @@ pub enum ToMac {
     Mixer(Mixer),
     /// The child would like to play longer, or that question is settled. Only for an app with `PROTO` 3 or higher.
     Asking(bool),
+    /// After the greeting and at every change. Only at home, and from `PROTO` 4 on.
+    Away(Away),
+    /// The answer to `Introduce`. Not in yet: that is up to a parent.
+    Introduced { id: DeviceId, answer: Vec<u8> },
+    /// A parent let you in. This is where to go, and `pc` is its public key there.
+    Welcomed { pc: [u8; 32], guide: Guide },
+    /// The answer to `NewCode`, only for the one who asked.
+    NewCode(String),
+    /// Instead of `Voice`, to a device that came in from afar.
+    SmallVoice(Vec<u8>),
+    /// Whether the child is calling now: after the greeting and at every change. It is over when someone answers, or when
+    /// it takes too long. From `PROTO` 5 on.
+    Ringing(bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -452,9 +570,45 @@ mod tests {
         assert_eq!(postcard::to_stdvec(&ToPc::Mixer(true)).unwrap(), [30, 1]);
         assert_eq!(postcard::to_stdvec(&ToPc::Shortcut).unwrap(), [34]);
         assert_eq!(postcard::to_stdvec(&ToPc::Answer(15)).unwrap(), [35, 15]);
-        assert!(ToPc::Answer(0).since() == PROTO && ToPc::Shortcut.since() == 2 && ToPc::GetLog.since() == 1);
+        assert!(ToPc::Bell { id: [0; 16], bell: None }.since() == PROTO && ToPc::Forget([0; 16]).since() == 4 && ToPc::Answer(0).since() == 3 && ToPc::Shortcut.since() == 2 && ToPc::GetLog.since() == 1);
         assert_eq!(bytes(&ToMac::ClipboardFiles { files: 1, bytes: 2 }), [22, 1, 2]);
         assert_eq!(bytes(&ToMac::Asking(true)), [24, 1]);
+        assert_eq!(postcard::to_stdvec(&ToPc::SetAway(None)).unwrap(), [36, 0]);
+        assert_eq!(bytes(&ToMac::Away(Away::default())), [25, 0, 0, 0, 0, 0]);
+        assert_eq!(postcard::to_stdvec(&ToPc::SmallVoice(vec![7])).unwrap(), [42, 1, 7]);
+        assert_eq!(postcard::to_stdvec(&ToPc::Bell { id: [9; 16], bell: None }).unwrap()[..2], [43, 9]);
+        assert_eq!(bytes(&ToMac::Ringing(true)), [30, 1]);
+    }
+
+    #[test]
+    fn from_afar_nothing_dangerous_works() {
+        let update = update::Update { build: 7, exe: vec![], signature: vec![] };
+        let guide = Some(Guide { url: String::new(), token: String::new() });
+        let no = [
+            ToPc::Update(update),
+            ToPc::Control(true),
+            ToPc::Input(vec![]),
+            ToPc::List(String::new()),
+            ToPc::Fetch { id: 1, paths: vec![] },
+            ToPc::FetchClipboard { id: 1 },
+            ToPc::GetClipboard,
+            ToPc::SetClipboard(String::new()),
+            ToPc::End { exe: String::new(), force: true },
+            ToPc::Power(Power::Off),
+            ToPc::Shell(Shell::Desktop),
+            ToPc::GetLog,
+            ToPc::SetAway(guide),
+            ToPc::Introduce { name: String::new(), offer: vec![], line: [0; 32] },
+            ToPc::Forget([0; 16]),
+            ToPc::LetIn,
+            ToPc::Welcome([0; 16]),
+            ToPc::NewCode,
+            ToPc::Watch(None),
+            ToPc::SetMode(Mode::Lock),
+            ToPc::Voice(vec![]),
+        ];
+        assert!(no.iter().all(|m| !m.works_from_afar()));
+        assert!([ToPc::Ping, ToPc::Call(true), ToPc::AddMinutes(15), ToPc::Answer(0)].iter().all(ToPc::works_from_afar));
     }
 
     #[test]

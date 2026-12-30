@@ -2,7 +2,10 @@
 
 use crate::apps;
 use crate::asks::{self, Ask, Asks};
+use crate::away::Away;
+use crate::gate::Gate;
 use crate::duck::Ducker;
+use sidekid_away::{Rang, Told};
 use sidekid_lang::{self as lang, t};
 use crate::engine::{Clock, Cover, Engine};
 use crate::platform::{Badge, Platform, Raw, Screen, Sound, Voice, WINDOWS_SOUNDS};
@@ -11,10 +14,11 @@ use crate::video::{Packet, Video};
 use anyhow::{Context, Result, bail};
 use chrono::{Datelike, Local, Timelike};
 use sidekid_files::{Incoming, Plan, Step, Window};
+use sidekid_voice::packed::{Packer, Unpacker};
 use sidekid_proto::files::{Piece, Target};
 use sidekid_proto::update::Update;
 use sidekid_proto::{
-    AppVolume, BUILD, Cursor, Game, Input, Level, Mixer, PROTO, PairCode, PcInfo, Power, Profile, Quality, Receiver, Sender, Shell, Snapshot, ToMac, ToPc,
+    AppVolume, BUILD, Bell, Cursor, Game, Input, Level, Mixer, PROTO, PairCode, PcInfo, Power, Profile, Quality, Receiver, Sender, Shell, Snapshot, ToMac, ToPc,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{TcpListener, TcpStream};
@@ -37,12 +41,22 @@ const STALLED: Duration = Duration::from_secs(2);
 /// For this long there is no new nudge that someone is watching.
 const BADGE_AGAIN: Duration = Duration::from_secs(10 * 60);
 const MAX_CONNECTIONS: usize = 6;
+/// From outside the house, on top of that: nobody there can take the place of a parent at home.
+const MAX_GUESTS: usize = 4;
+/// The line to the guide can come and go all day. The log does not need to know every time.
+const DOOR_NEWS: Duration = Duration::from_secs(10 * 60);
 /// Connections that have not shown the code yet. Each has five seconds.
 const MAX_KNOCKING: usize = 32;
 /// How often the child can ring at most.
 const RING_AGAIN: Duration = Duration::from_secs(8);
+/// This long a call home waits for an answer.
+const RING_FOR: Duration = Duration::from_secs(40);
+/// From this version on an app hears when that is over.
+const RINGING_SINCE: u16 = 5;
 /// From this version on an app knows the question for more time.
 const ASKING_SINCE: u16 = 3;
+/// And from this one on it knows that you can come in from afar.
+const AWAY_SINCE: u16 = 4;
 /// The whole pc is at least this loud when a call starts, in percent.
 const AUDIBLE: u8 = 20;
 const MAX_TEXT: usize = 120;
@@ -74,6 +88,15 @@ impl Viewer {
     }
 }
 
+/// The child is calling home, and nobody has answered yet.
+struct Calling {
+    since: Instant,
+    /// The phones that Apple still has to say something about. Whatever is said about others does not count.
+    asked: Vec<Bell>,
+    /// Somewhere it is ringing for sure.
+    heard: bool,
+}
+
 pub struct Server {
     platform: Arc<dyn Platform>,
     engine: Mutex<Engine>,
@@ -99,9 +122,32 @@ pub struct Server {
     macs: Mutex<BTreeMap<usize, mpsc::Sender<ToMac>>>,
     call: Mutex<Option<Call>>,
     last_ring: Mutex<Option<Instant>>,
+    calling: Mutex<Option<Calling>>,
+    /// The connected apps that know `Ringing`.
+    hears_ringing: Mutex<BTreeSet<usize>>,
     asks: Mutex<Asks>,
     /// The connected apps that know the question for more time.
     can_answer: Mutex<BTreeSet<usize>>,
+    away: Mutex<Away>,
+    /// The way in from outside, as long as it is open.
+    door: Mutex<Option<Gate>>,
+    door_online: AtomicBool,
+    door_logged: Mutex<Option<Instant>>,
+    /// What the apps at home think about room for a new device.
+    letting_in: AtomicBool,
+    /// Who is here from afar now: the device, its connection, and how to hang up.
+    guests: Mutex<Vec<(sidekid_proto::DeviceId, usize, TcpStream)>>,
+    /// Who is here at home, and how to hang up.
+    visitors: Mutex<Vec<(usize, TcpStream)>>,
+    /// Every connection gets a number of its own. The port on the other side is not one: two addresses can use the same.
+    next_place: AtomicUsize,
+    /// Making a new code is one thing at a time.
+    renewing: Mutex<()>,
+    /// The pairing code. `None` until we start.
+    code: Mutex<Option<PairCode>>,
+    me: std::sync::Weak<Server>,
+    /// The apps at home that want to know how the door stands.
+    at_home: Mutex<BTreeSet<usize>>,
     /// What the child was last told about asking.
     ask_shown: Mutex<Option<Ask>>,
     /// When someone last looked at the files or the programs here.
@@ -110,6 +156,7 @@ pub struct Server {
     info: PcInfo,
     state_file: Option<PathBuf>,
     sound_file: Option<PathBuf>,
+    away_file: Option<PathBuf>,
 }
 
 /// A call belongs to one Mac. If that one goes, the microphone closes.
@@ -118,6 +165,8 @@ struct Call {
     voice: Box<dyn Voice>,
     since: Instant,
     checked: bool,
+    /// Makes the small audio of someone from afar whole again.
+    small: Option<Unpacker>,
 }
 
 /// What one Mac wants news about every second.
@@ -137,6 +186,10 @@ struct Client {
     incoming: Option<(Incoming, Target)>,
     /// What is going to the Mac.
     outgoing: Option<(u32, Arc<Window>)>,
+    /// From outside the house: then not everything is allowed.
+    from_afar: bool,
+    /// Which connection this is, see `visitors`.
+    place: usize,
 }
 
 impl Drop for Client {
@@ -162,7 +215,8 @@ impl Server {
         engine.pc_started(clock());
         platform.calm(true);
         let sound_file = state_file.as_ref().map(|p| p.with_file_name("sound.json"));
-        Arc::new(Self {
+        let away_file = state_file.as_ref().map(|p| p.with_file_name("away.json"));
+        Arc::new_cyclic(|me| Self {
             platform,
             engine: Mutex::new(engine),
             covered: Mutex::new(None),
@@ -181,8 +235,23 @@ impl Server {
             macs: Mutex::default(),
             call: Mutex::new(None),
             last_ring: Mutex::new(None),
+            calling: Mutex::new(None),
+            hears_ringing: Mutex::default(),
             asks: Mutex::default(),
             can_answer: Mutex::default(),
+            away: Mutex::new(away_file.as_deref().map(Away::load).unwrap_or_default()),
+            door: Mutex::new(None),
+            door_online: AtomicBool::new(false),
+            door_logged: Mutex::default(),
+            letting_in: AtomicBool::new(false),
+            guests: Mutex::default(),
+            visitors: Mutex::default(),
+            next_place: AtomicUsize::new(0),
+            renewing: Mutex::new(()),
+            code: Mutex::new(None),
+            me: me.clone(),
+            at_home: Mutex::default(),
+            away_file,
             ask_shown: Mutex::new(None),
             last_look: Mutex::new(None),
             ducker: Mutex::new(sound_file.as_deref().map(Ducker::load).unwrap_or_default()),
@@ -194,6 +263,7 @@ impl Server {
 
     /// Starts everything and then keeps accepting connections.
     pub fn run(self: Arc<Self>, listener: TcpListener, code: PairCode) -> Result<()> {
+        *self.code.lock().unwrap() = Some(code);
         let me = self.clone();
         std::thread::Builder::new().name("clock".into()).spawn(move || me.keep_time())?;
         let me = self.clone();
@@ -212,6 +282,8 @@ impl Server {
             }
         }));
 
+        self.move_door();
+
         for stream in listener.incoming() {
             let Ok(stream) = stream else { continue };
             // Whoever has not shown the code yet only fills these places, never those of a parent.
@@ -219,8 +291,10 @@ impl Server {
                 self.knocking.fetch_sub(1, Ordering::SeqCst);
                 continue;
             }
-            let (me, code) = (self.clone(), code.clone());
+            let me = self.clone();
+            let Some(code) = self.code.lock().unwrap().clone() else { continue };
             std::thread::spawn(move || {
+                let (place, hang_up) = (me.next_place.fetch_add(1, Ordering::SeqCst), stream.try_clone());
                 let local = stream.peer_addr().is_ok_and(|a| a.ip().is_loopback());
                 let line = greet(stream, &code);
                 if line.is_err() {
@@ -229,11 +303,18 @@ impl Server {
                 }
                 me.knocking.fetch_sub(1, Ordering::SeqCst);
                 let ended = line.and_then(|line| {
+                    // Whoever we could not hang up on does not get in.
+                    let hang_up = hang_up?;
                     if me.connections.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
                         me.connections.fetch_sub(1, Ordering::SeqCst);
                         bail!("too many connections");
                     }
-                    let ended = me.serve(line);
+                    me.visitors.lock().unwrap().push((place, hang_up));
+                    // On the list first, and only then: is this still the code? Whoever comes in with the old one just when it
+                    // changes is seen either here or there.
+                    let still = me.code.lock().unwrap().as_ref() == Some(&code);
+                    let ended = if still { me.serve(line, false, place) } else { Err(anyhow::anyhow!("the pairing code just changed")) };
+                    me.visitors.lock().unwrap().retain(|v| v.0 != place);
                     me.connections.fetch_sub(1, Ordering::SeqCst);
                     ended
                 });
@@ -265,6 +346,13 @@ impl Server {
                 (e.tick(clock(), step, app.as_deref()), e.left_secs())
             };
             self.check_asking();
+            if self.calling.lock().unwrap().as_ref().is_some_and(|c| c.since.elapsed() > RING_FOR) {
+                self.stop_ringing();
+            }
+            // The time to add a phone runs out by itself.
+            if self.letting_in.load(Ordering::SeqCst) && !self.away.lock().unwrap().letting_in() {
+                self.tell_away();
+            }
             if let Some(text) = warning {
                 self.platform.warn(&text);
             }
@@ -364,12 +452,19 @@ impl Server {
                 }
             };
             let out = client.out.clone();
-            let voice = self.platform.talk(Box::new(move |frame| drop(out.send(ToMac::Voice(frame)))));
+            let mut small = if client.from_afar { Packer::new() } else { None };
+            let send = move |frame: Vec<u8>| {
+                let _ = match &mut small {
+                    Some(packer) => packer.pack(&frame).map_or(Ok(()), |f| out.send(ToMac::SmallVoice(f))),
+                    None => out.send(ToMac::Voice(frame)),
+                };
+            };
+            let voice = self.platform.talk(Box::new(send));
             match voice {
                 Ok(voice) => {
                     // A missing microphone shows right away; whether it really picks anything up shows later.
                     let note = voice.problem().unwrap_or_default();
-                    *call = Some(Call { id: client.id, voice, since: Instant::now(), checked: false });
+                    *call = Some(Call { id: client.id, voice, since: Instant::now(), checked: false, small: None });
                     note
                 }
                 Err(e) => {
@@ -378,6 +473,7 @@ impl Server {
                 }
             }
         };
+        self.stop_ringing();
         self.show_badge();
         if let Err(e) = self.platform.own_voice_full() {
             crate::log(&format!("own voice to full volume: {e:#}"));
@@ -517,9 +613,83 @@ impl Server {
             return;
         }
         *last = Some(Instant::now());
-        let macs = self.macs.lock().unwrap();
-        let reached = macs.values().filter(|out| out.send(ToMac::Ring).is_ok()).count();
-        self.platform.toast(&if reached > 0 { t!("You are calling home") } else { t!("Nobody can answer right now") });
+        // Whoever comes in from here on hears it in the greeting. Clicking again does not make it last longer: the phones stop
+        // by themselves, and only a new round lets them ring again.
+        let mut bells = self.away.lock().unwrap().bells();
+        match &mut *self.calling.lock().unwrap() {
+            Some(_) => bells.clear(),
+            calling => *calling = Some(Calling { since: Instant::now(), asked: bells.clone(), heard: false }),
+        }
+        let here = {
+            let hears = self.hears_ringing.lock().unwrap().clone();
+            let macs = self.macs.lock().unwrap();
+            macs.iter().filter(|(id, out)| out.send(if hears.contains(id) { ToMac::Ringing(true) } else { ToMac::Ring }).is_ok()).count()
+        };
+        // First this: the answers about the phones can be here before we are done.
+        if let Some(c) = &mut *self.calling.lock().unwrap() {
+            c.heard |= here > 0;
+        }
+        let lost: Vec<Bell> = {
+            let door = self.door.lock().unwrap();
+            bells.into_iter().filter(|b| !door.as_ref().is_some_and(|d| d.ring(b.clone()))).collect()
+        };
+        let anyone = self.how_it_goes(|c| c.asked.retain(|b| !lost.contains(b)));
+        if anyone {
+            self.platform.toast(&t!("You are calling home"));
+        }
+    }
+
+    /// There is news about the call home. If that was the last hope, the child hears it and this gives `false`.
+    fn how_it_goes(&self, news: impl FnOnce(&mut Calling)) -> bool {
+        let anyone = {
+            let mut calling = self.calling.lock().unwrap();
+            let Some(c) = &mut *calling else { return false };
+            news(c);
+            !c.asked.is_empty() || c.heard
+        };
+        if !anyone {
+            self.stop_ringing();
+            self.platform.toast(&t!("Nobody can answer right now"));
+        }
+        anyone
+    }
+
+    /// Someone answered, or nobody did for too long.
+    fn stop_ringing(&self) {
+        if self.calling.lock().unwrap().take().is_none() {
+            return;
+        }
+        let hears = self.hears_ringing.lock().unwrap().clone();
+        for (_, out) in self.macs.lock().unwrap().iter().filter(|(id, _)| hears.contains(id)) {
+            let _ = out.send(ToMac::Ringing(false));
+        }
+    }
+
+    fn told_from_afar(&self, bell: &Bell, how: Rang) {
+        // The part for outside may be in the wrong hands. It only gets to answer, and once.
+        let asked = self.calling.lock().unwrap().as_mut().is_some_and(|c| c.asked.contains(bell));
+        if !asked {
+            return;
+        }
+        match how {
+            Rang::Yes => crate::log("a phone rings"),
+            Rang::Gone => {
+                crate::log("a phone can no longer ring; that comes back when Sidekid is opened there");
+                let kept = self.change_away(|a| {
+                    a.drop_bell(bell);
+                    Ok(())
+                });
+                if let Err(e) = kept {
+                    crate::log(&format!("{e:#}"));
+                }
+            }
+            Rang::NoBell => crate::log("no phone rings: this guide has no key of Apple"),
+            Rang::No => crate::log("no phone rings: the guide or Apple did not answer"),
+        }
+        self.how_it_goes(|c| {
+            c.asked.retain(|b| b != bell);
+            c.heard |= how == Rang::Yes;
+        });
     }
 
     // ------------------------------------------------------------ Asking for more time
@@ -593,6 +763,133 @@ impl Server {
         }
         if self.ask_shown.lock().unwrap().replace(state) != Some(state) {
             self.platform.asking(state);
+        }
+    }
+
+    // ------------------------------------------------------------ From outside the house
+
+    /// Someone came in through the door. They still have to show that they were introduced at home.
+    fn welcome_from_afar(self: Arc<Self>, stream: TcpStream) {
+        std::thread::spawn(move || {
+            let place = self.next_place.fetch_add(1, Ordering::SeqCst);
+            let Ok(hang_up) = stream.try_clone() else { return };
+            let line = sidekid_proto::accept_from_afar::<ToPc>(stream, |id| self.away.lock().unwrap().find(id));
+            let Ok((tx, rx, ToPc::Hello { proto, .. }, id)) = line else { return };
+            {
+                // First on the list of guests, and only then: are you still welcome? Whoever is removed in between is seen
+                // either here or there.
+                let mut guests = self.guests.lock().unwrap();
+                // One line per phone. The new one counts, because the old one usually just dropped.
+                for (_, _, old) in guests.extract_if(.., |g| g.0 == id) {
+                    let _ = old.shutdown(std::net::Shutdown::Both);
+                }
+                if guests.len() >= MAX_GUESTS {
+                    return drop(hang_up.shutdown(std::net::Shutdown::Both));
+                }
+                guests.push((id, place, hang_up));
+            }
+            {
+                let mut away = self.away.lock().unwrap();
+                if away.find(&id).is_none() {
+                    drop(away);
+                    self.show_out(&id);
+                    return self.guests.lock().unwrap().retain(|g| g.1 != place);
+                }
+                if away.seen(&id, clock().unix)
+                    && let Err(e) = self.keep_away(&away)
+                {
+                    crate::log(&format!("{e:#}"));
+                }
+            }
+            self.tell_away();
+            let ended = self.serve((tx, rx, proto), true, place);
+            self.guests.lock().unwrap().retain(|g| g.1 != place);
+            if let Err(e) = ended {
+                crate::log(&format!("connection from afar closed: {e:#}"));
+            }
+        });
+    }
+
+    /// Changes who may come in. Whoever asked for it hears when it could not be kept.
+    fn change_away<T>(&self, f: impl FnOnce(&mut Away) -> Result<T>) -> Result<T> {
+        let mut away = self.away.lock().unwrap();
+        let done = f(&mut away)?;
+        // Still under the lock, so an older list never lands after a newer one.
+        let kept = self.keep_away(&away);
+        drop(away);
+        kept.map(|()| done)
+    }
+
+    fn keep_away(&self, away: &Away) -> Result<()> {
+        self.away_file.as_deref().map_or(Ok(()), |path| away.save(path))
+    }
+
+    /// Closes the old door, and opens a new one if there is anyone to open it for.
+    fn move_door(&self) {
+        let mut door = self.door.lock().unwrap();
+        *door = None;
+        self.door_online.store(false, Ordering::SeqCst);
+        let Some(new) = self.away.lock().unwrap().door() else { return };
+        let (me, also_me) = (self.me.clone(), self.me.clone());
+        let come = move |line| {
+            if let Some(me) = me.upgrade() {
+                me.welcome_from_afar(line);
+            }
+        };
+        let tell = move |told| {
+            let Some(me) = also_me.upgrade() else { return };
+            let online = match told {
+                Told::Online(online) => online,
+                Told::Rang(bell, how) => return me.told_from_afar(&bell, how),
+            };
+            if me.door_online.swap(online, Ordering::SeqCst) != online {
+                let mut logged = me.door_logged.lock().unwrap();
+                if logged.is_none_or(|t| t.elapsed() > DOOR_NEWS) {
+                    *logged = Some(Instant::now());
+                    crate::log(if online { "reachable from afar" } else { "no longer reachable from afar" });
+                }
+                drop(logged);
+                me.tell_away();
+            }
+        };
+        *door = Some(Gate::open(self.platform.clone(), new, come, tell));
+    }
+
+    /// Someone was added or removed. The others do not notice anything of it.
+    fn new_list(&self) {
+        let allowed = self.away.lock().unwrap().allowed();
+        let open = {
+            let door = self.door.lock().unwrap();
+            door.as_ref().filter(|_| !allowed.is_empty()).map(|d| d.allow(allowed)).is_some()
+        };
+        if !open {
+            self.move_door();
+        }
+    }
+
+    fn tell_away(&self) {
+        let shown = self.away.lock().unwrap().shown(self.door_online.load(Ordering::SeqCst));
+        self.letting_in.store(shown.letting_in, Ordering::SeqCst);
+        self.tell_home(&ToMac::Away(shown));
+    }
+
+    fn tell_home(&self, message: &ToMac) {
+        let who = self.at_home.lock().unwrap().clone();
+        for (_, out) in self.macs.lock().unwrap().iter().filter(|(id, _)| who.contains(id)) {
+            let _ = out.send(message.clone());
+        }
+    }
+
+    /// Hangs up on everyone who is here from afar.
+    fn everyone_out(&self) {
+        for (_, _, stream) in self.guests.lock().unwrap().iter() {
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+        }
+    }
+
+    fn show_out(&self, id: &sidekid_proto::DeviceId) {
+        for (_, _, stream) in self.guests.lock().unwrap().iter().filter(|g| g.0 == *id) {
+            let _ = stream.shutdown(std::net::Shutdown::Both);
         }
     }
 
@@ -960,7 +1257,7 @@ impl Server {
 
     // ------------------------------------------------------------ Connection to a Mac
 
-    fn serve(self: &Arc<Self>, (mut tx, mut rx, proto): (Sender, Receiver, u16)) -> Result<()> {
+    fn serve(self: &Arc<Self>, (mut tx, mut rx, proto): (Sender, Receiver, u16), from_afar: bool, place: usize) -> Result<()> {
         rx.set_timeout(MAC_SILENT)?;
         tx.send(&ToMac::Hello { proto: PROTO, build: BUILD, pc: self.info.clone() })?;
 
@@ -968,8 +1265,10 @@ impl Server {
         let wants = Arc::new(Wants::default());
         let id = self.next_id.fetch_add(1, Ordering::SeqCst);
         let mut client =
-            Client { id, out, wants: wants.clone(), noted: None, incoming: None, outgoing: None };
-        client.say(ToMac::Schedule(self.engine.lock().unwrap().schedule()))?;
+            Client { id, out, wants: wants.clone(), noted: None, incoming: None, outgoing: None, from_afar, place };
+        if !from_afar {
+            client.say(ToMac::Schedule(self.engine.lock().unwrap().schedule()))?;
+        }
         self.macs.lock().unwrap().insert(id, client.out.clone());
         // An older app would not understand the question for more time, and lose the connection over it.
         if proto >= ASKING_SINCE {
@@ -978,11 +1277,25 @@ impl Server {
                 client.say(ToMac::Asking(true))?;
             }
         }
+        if proto >= RINGING_SINCE {
+            self.hears_ringing.lock().unwrap().insert(id);
+            // Also when it is not: a phone that was woken for it may be too late.
+            client.say(ToMac::Ringing(self.calling.lock().unwrap().is_some()))?;
+        }
+        if proto >= AWAY_SINCE && !from_afar {
+            self.at_home.lock().unwrap().insert(id);
+            client.say(ToMac::Away(self.away.lock().unwrap().shown(self.door_online.load(Ordering::SeqCst))))?;
+        }
         let me = self.clone();
         let writer = std::thread::spawn(move || me.write_loop(id, tx, outbox, &wants));
         let ended = self.read_loop(&mut client, &mut rx);
         self.macs.lock().unwrap().remove(&id);
         self.can_answer.lock().unwrap().remove(&id);
+        self.hears_ringing.lock().unwrap().remove(&id);
+        self.at_home.lock().unwrap().remove(&id);
+        if self.away.lock().unwrap().gone(id) {
+            self.tell_away();
+        }
         self.stop_call(id);
         self.watch(client.id, None, &client.out);
         self.control(client.id, false);
@@ -1008,6 +1321,9 @@ impl Server {
     }
 
     fn handle(&self, client: &mut Client, message: ToPc) -> Result<()> {
+        if client.from_afar && !message.works_from_afar() {
+            return client.say(ToMac::Note(t!("That only works at home.")));
+        }
         if matches!(message, ToPc::List(_) | ToPc::Fetch { .. } | ToPc::Piece(_) | ToPc::Got { .. } | ToPc::Processes(true)) {
             *self.last_look.lock().unwrap() = Some(Instant::now());
         }
@@ -1055,6 +1371,88 @@ impl Server {
             // More time through the ordinary button is an answer too.
             ToPc::AddMinutes(m) if m > 0 && self.answer(m.min(240) as u16) => {}
             ToPc::AddMinutes(m) => self.change(|e| e.add_minutes(m.clamp(-240, 240))),
+            ToPc::SetAway(guide) => {
+                let changed = self.change_away(|a| a.set_guide(guide));
+                // Everyone from before is out, also when it could not be kept.
+                self.move_door();
+                self.everyone_out();
+                self.tell_away();
+                return changed;
+            }
+            ToPc::LetIn => {
+                self.away.lock().unwrap().let_in();
+                self.tell_away();
+                return Ok(());
+            }
+            ToPc::Introduce { name, offer, line } => {
+                let (id, answer) = self.away.lock().unwrap().introduce(client.id, &name, &offer, line)?;
+                let said = client.say(ToMac::Introduced { id, answer });
+                self.tell_away();
+                return said;
+            }
+            ToPc::Welcome(id) => {
+                let (to, pc, guide) = self.change_away(|a| a.welcome(&id))?;
+                if let Some(out) = self.macs.lock().unwrap().get(&to) {
+                    let _ = out.send(ToMac::Welcomed { pc, guide });
+                }
+                self.new_list();
+                self.tell_away();
+                let name = self.away.lock().unwrap().name(&id);
+                crate::log(&format!("may come in from afar from now on: {name}"));
+                self.tell_home(&ToMac::Note(t!("{} can now also reach the PC from outside the house.", name)));
+                return Ok(());
+            }
+            ToPc::NewCode => {
+                let _alone = self.renewing.lock().unwrap();
+                let new = PairCode::generate()?;
+                // First nobody from outside any more, also after a restart. If that cannot be kept, we stop here and the one who
+                // asked hears it: rather too few that get in than one too many.
+                let emptied = self.change_away(|a| {
+                    a.start_over();
+                    Ok(())
+                });
+                self.move_door();
+                self.everyone_out();
+                self.tell_away();
+                emptied?;
+                self.platform.keep_code(&new)?;
+                *self.code.lock().unwrap() = Some(new.clone());
+                // Everyone else at home has the old one, or got in with it.
+                for (_, stream) in self.visitors.lock().unwrap().iter().filter(|v| v.0 != client.place) {
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                }
+                crate::log("there is a new pairing code");
+                // The answer comes last, so nothing is left halfway when this line just broke.
+                return client.say(ToMac::NewCode(new.to_string()));
+            }
+            ToPc::Bell { id, bell } => {
+                let itself = self.guests.lock().unwrap().iter().any(|g| g.0 == id && g.1 == client.place);
+                if client.from_afar && !itself {
+                    return client.say(ToMac::Note(t!("That only works at home.")));
+                }
+                if bell.as_ref().is_some_and(|b| !b.is_right()) {
+                    bail!("a strange bell");
+                }
+                let mut away = self.away.lock().unwrap();
+                if away.set_bell(&id, bell) {
+                    crate::log(&format!("how it can ring changed: {}", away.name(&id)));
+                    return self.keep_away(&away);
+                }
+                return Ok(());
+            }
+            ToPc::Forget(id) => {
+                let name = self.away.lock().unwrap().name(&id);
+                let changed = self.change_away(|a| {
+                    a.forget(&id);
+                    Ok(())
+                });
+                // It may be connected right now.
+                self.show_out(&id);
+                self.new_list();
+                self.tell_away();
+                crate::log(&format!("may no longer come in from afar: {name}"));
+                return changed;
+            }
             ToPc::Answer(m) => {
                 if !self.answer(m) {
                     return client.say(ToMac::Note(t!("That question has already been answered.")));
@@ -1073,6 +1471,17 @@ impl Server {
             ToPc::Call(false) => {
                 self.stop_call(client.id);
                 return client.say(ToMac::Call { on: false, note: String::new() });
+            }
+            ToPc::SmallVoice(small) => {
+                if let Some(c) = self.call.lock().unwrap().as_mut().filter(|c| c.id == client.id) {
+                    if c.small.is_none() {
+                        c.small = Unpacker::new();
+                    }
+                    if let Some(frame) = c.small.as_mut().and_then(|u| u.unpack(&small)) {
+                        c.voice.play(&frame);
+                    }
+                }
+                return Ok(());
             }
             ToPc::Voice(frame) => {
                 if let Some(c) = self.call.lock().unwrap().as_ref().filter(|c| c.id == client.id) {
@@ -1702,7 +2111,7 @@ mod tests {
 
     #[test]
     fn the_child_can_call_home_and_every_parent_sees_the_same_schedule() {
-        let (_server, demo, addr, code) = start();
+        let (server, demo, addr, code) = start();
         let join = || {
             let (mut tx, rx) = sidekid_proto::connect(TcpStream::connect(addr).unwrap(), &code).unwrap();
             tx.send(&HELLO).unwrap();
@@ -1716,8 +2125,22 @@ mod tests {
         let ring = demo.shown.lock().unwrap().ring.clone().unwrap();
         ring();
         for rx in [&mut rx, &mut rx_other] {
-            wait_for(rx, |m| matches!(m, ToMac::Ring).then_some(()));
+            wait_for(rx, |m| (m == ToMac::Ringing(true)).then_some(()));
         }
+        // Clicking again does not make it last longer.
+        let since = || server.calling.lock().unwrap().as_ref().map(|c| c.since);
+        let first = since();
+        *server.last_ring.lock().unwrap() = None;
+        ring();
+        assert!(first.is_some() && since() == first);
+        // Someone who comes in while it rings hears it too, and it stops everywhere as soon as someone answers.
+        let (_tx_late, mut rx_late) = join();
+        wait_for(&mut rx_late, |m| (m == ToMac::Ringing(true)).then_some(()));
+        tx.send(&ToPc::Call(true)).unwrap();
+        for rx in [&mut rx_other, &mut rx_late] {
+            wait_for(rx, |m| (m == ToMac::Ringing(false)).then_some(()));
+        }
+        tx.send(&ToPc::Call(false)).unwrap();
 
         let mut schedule = sidekid_proto::Schedule::every_day(90);
         schedule.vacation = true;
@@ -1798,6 +2221,292 @@ mod tests {
             assert!(!matches!(m, ToMac::Asking(_)));
             matches!(m, ToMac::Log(_)).then_some(())
         });
+    }
+
+    #[test]
+    fn an_older_app_hears_the_ring_it_knows_and_nothing_else() {
+        let (_server, demo, addr, code) = start();
+        let ring = loop {
+            if let Some(ring) = demo.shown.lock().unwrap().ring.clone() {
+                break ring;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        ring();
+        assert_eq!(demo.shown.lock().unwrap().said, "Nobody can answer right now");
+        std::thread::sleep(RING_AGAIN);
+        let (mut tx, mut rx) = sidekid_proto::connect(TcpStream::connect(addr).unwrap(), &code).unwrap();
+        tx.send(&ToPc::Hello { proto: 4, build: 0 }).unwrap();
+        wait_for(&mut rx, |m| matches!(m, ToMac::Away(_)).then_some(()));
+        ring();
+        wait_for(&mut rx, |m| {
+            assert!(!matches!(m, ToMac::Ringing(_)), "it would lose the connection over that");
+            matches!(m, ToMac::Ring).then_some(())
+        });
+        assert_eq!(demo.shown.lock().unwrap().said, "You are calling home");
+    }
+
+    /// The whole story: at home it is turned on, the phone introduces itself, goes out, comes in from afar by way of a real
+    /// guide, may do some things and not others, and is out as soon as the parent takes it off the list.
+    #[test]
+    fn a_phone_that_was_at_home_gets_in_from_outside_the_house() {
+        use sidekid_phone::{News, Phone, Start};
+        let road = tokio::runtime::Runtime::new().unwrap();
+        let token = sidekid_guide::new_token().unwrap();
+        let (apple, mut asked_apple) = road.block_on(sidekid_guide::fake::phones());
+        let open = road.block_on(sidekid_guide::open("127.0.0.1:0".parse().unwrap(), &[token.clone()], Some(apple))).unwrap();
+        let guide = sidekid_proto::Guide { url: format!("http://{}", open.at()), token };
+
+        let (server, demo, addr, code) = start();
+        let away = |rx: &mut Receiver, f: &dyn Fn(&sidekid_proto::Away) -> bool| {
+            wait_for(rx, |m| if let ToMac::Away(a) = m { f(&a).then_some(a) } else { None })
+        };
+        let (mut tx, mut rx) = sidekid_proto::connect(TcpStream::connect(addr).unwrap(), &code).unwrap();
+        tx.send(&HELLO).unwrap();
+        away(&mut rx, &|a| a.guide.is_empty() && a.devices.is_empty());
+        tx.send(&ToPc::SetAway(Some(guide.clone()))).unwrap();
+        away(&mut rx, &|a| a.guide == guide.url);
+        // The parent at home stays on the line, like the real app does.
+        let tx = Arc::new(Mutex::new(tx));
+        let alive = Arc::downgrade(&tx);
+        std::thread::spawn(move || {
+            while let Some(tx) = alive.upgrade() {
+                let _ = tx.lock().unwrap().send(&ToPc::Ping);
+                drop(tx);
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        });
+
+        let begin = |road: Option<String>| {
+            let (tell, news) = mpsc::channel();
+            let tell = Mutex::new(tell);
+            let start = Start { code: code.clone(), road, name: "My phone".into(), roundabout: true };
+            (Phone::start(start, move |n| drop(tell.lock().unwrap().send(n))), news)
+        };
+        fn hear<T>(news: &mpsc::Receiver<News>, mut f: impl FnMut(News) -> Option<T>) -> T {
+            let end = Instant::now() + Duration::from_secs(25);
+            loop {
+                let left = end.saturating_duration_since(Instant::now());
+                if let Some(t) = f(news.recv_timeout(left).expect("nothing more")) {
+                    return t;
+                }
+            }
+        }
+        // At home, without doing anything for it.
+        let (phone, news) = begin(None);
+        let bell = |last: u8| sidekid_proto::Bell { token: [vec![0; 31], vec![last]].concat(), sandbox: true };
+        phone.bell(Some(bell(1)));
+        phone.try_address(&addr.to_string());
+        assert!(!hear(&news, |n| if let News::Connected { far, .. } = n { Some(far) } else { None }));
+        let code_of = |news: &mpsc::Receiver<News>| hear(news, |n| if let News::Check { code } = n { Some(code).filter(|c| !c.is_empty()) } else { None });
+        let on_phone = code_of(&news);
+        // Another phone in the house is looking as well. The parent chooses the one with the same code on its screen.
+        let (other, other_news) = begin(None);
+        other.try_address(&addr.to_string());
+        let on_other = code_of(&other_news);
+        let shown = away(&mut rx, &|a| a.waiting.len() == 2);
+        assert!(shown.devices.is_empty() && !shown.online, "nobody is in yet");
+        let mine = shown.waiting.iter().find(|w| w.check == on_phone).unwrap();
+        assert!(shown.waiting.iter().any(|w| w.check == on_other) && on_phone != on_other);
+        tx.lock().unwrap().send(&ToPc::Welcome(mine.id)).unwrap();
+        let kept = hear(&news, |n| if let News::Keep { road } = n { Some(road) } else { None });
+        // The other one hears that it is over, and gets nothing.
+        hear(&other_news, |n| match n {
+            News::Keep { .. } => panic!("the wrong phone is in"),
+            News::Check { code } => code.is_empty().then_some(()),
+            _ => None,
+        });
+        // The pc also knows right away how it can ring.
+        let until = |done: &dyn Fn() -> bool, what: &str| {
+            let end = Instant::now() + Duration::from_secs(20);
+            while !done() {
+                assert!(Instant::now() < end, "{what}");
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        until(&|| server.away.lock().unwrap().bells() == [bell(1)], "no bell");
+        drop((phone, other));
+        let shown = away(&mut rx, &|a| a.online && a.devices.len() == 1);
+        assert!(!shown.letting_in, "one at a time");
+        assert_eq!((shown.devices[0].name.as_str(), shown.devices[0].last_seen), ("My phone", 0));
+
+        // Outside the house: no address, only what was kept.
+        let left = || server.engine.lock().unwrap().left_secs().div_ceil(60);
+        // And on a strange Wi-Fi, where someone pretends to be the pc and then keeps us waiting.
+        let pretends = TcpListener::bind("127.0.0.1:0").unwrap();
+        let (phone, news) = begin(Some(kept.clone()));
+        let asked = Instant::now();
+        phone.try_address(&pretends.local_addr().unwrap().to_string());
+        assert!(hear(&news, |n| if let News::Connected { far, .. } = n { Some(far) } else { None }), "from afar");
+        assert!(asked.elapsed() < Duration::from_secs(7), "held up for {:?}", asked.elapsed());
+        hear(&news, |n| matches!(n, News::Status { .. }).then_some(()));
+        // Longer than the pc waits for a sign of life.
+        let stay = Instant::now();
+        while stay.elapsed() < MAC_SILENT + Duration::from_secs(4) {
+            match news.recv_timeout(Duration::from_secs(2)).expect("no more news") {
+                News::Searching { why } => panic!("lost after {:?}: {why}", stay.elapsed()),
+                _ => {}
+            }
+        }
+        let before = left();
+        phone.add_minutes(15);
+        let end = Instant::now() + Duration::from_secs(5);
+        while left() < before + 14 {
+            assert!(Instant::now() < end, "the time does not change");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        away(&mut rx, &|a| a.devices[0].last_seen > 0);
+        // From afar it can say that it got another number.
+        phone.bell(Some(bell(2)));
+        until(&|| server.away.lock().unwrap().bells() == [bell(2)], "still the old bell");
+        drop(phone);
+
+        // Sidekid is closed on the phone, and the child calls home. Apple makes it ring, it looks whether that is right, and
+        // when someone answers it is over everywhere.
+        until(&|| server.guests.lock().unwrap().is_empty(), "the phone is still here");
+        let ring = demo.shown.lock().unwrap().ring.clone().unwrap();
+        ring();
+        assert_eq!(asked_apple.blocking_recv().unwrap().path, format!("/3/device/{}02", "0".repeat(62)));
+        let ringing = |news: &mpsc::Receiver<News>| hear(news, |n| if let News::Ringing { on } = n { Some(on) } else { None });
+        let (phone, news) = begin(Some(kept.clone()));
+        assert!(ringing(&news));
+        tx.lock().unwrap().send(&ToPc::Call(true)).unwrap();
+        assert!(!ringing(&news));
+        tx.lock().unwrap().send(&ToPc::Call(false)).unwrap();
+        // The part for outside only gets to answer what it was asked.
+        server.told_from_afar(&bell(2), Rang::Gone);
+        assert_eq!(server.away.lock().unwrap().bells(), [bell(2)]);
+        // The app was thrown off the phone: Apple says so, and then nobody asks for it any more.
+        phone.bell(Some(bell(0x0a)));
+        until(&|| server.away.lock().unwrap().bells() == [bell(0x0a)], "still the old bell");
+        std::thread::sleep(RING_AGAIN);
+        ring();
+        assert!(ringing(&news));
+        until(&|| server.away.lock().unwrap().bells().is_empty(), "it keeps a bell that is gone");
+        drop(phone);
+
+        // Someone who has everything of the phone, but does not stick to the rules of our app.
+        let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
+        let of = |name: &str| kept[name].clone();
+        let key: sidekid_proto::DeviceKey = serde_json::from_value(of("key")).unwrap();
+        let (me, pc): ([u8; 32], [u8; 32]) = (serde_json::from_value(of("identity")).unwrap(), serde_json::from_value(of("pc")).unwrap());
+        let caller = sidekid_away::Caller::new(&me, &guide, &pc, false).unwrap();
+        let (mut ftx, mut frx) = sidekid_proto::connect_from_afar(caller.dial().unwrap(), &key).unwrap();
+        ftx.send(&HELLO).unwrap();
+        let introduce = ToPc::Introduce { name: "another".into(), offer: sidekid_proto::Offer::new().unwrap().public, line: [7; 32] };
+        for not_allowed in [ToPc::Control(true), ToPc::List(String::new()), ToPc::GetLog, ToPc::SetAway(None), ToPc::LetIn, ToPc::Welcome(key.id), ToPc::Forget(key.id), ToPc::SetMode(sidekid_proto::Mode::Lock), ToPc::Watch(None), introduce, ToPc::Bell { id: [9; 16], bell: None }] {
+            ftx.send(&not_allowed).unwrap();
+            let said = wait_for(&mut frx, |m| match m {
+                ToMac::Note(text) => Some(text),
+                ToMac::Folder(_) | ToMac::Log(_) | ToMac::Introduced { .. } | ToMac::Away(_) => panic!("{m:?}"),
+                _ => None,
+            });
+            assert_eq!(said, "That only works at home.");
+        }
+        assert!(!server.controlled());
+        // A call does work, and what is said comes back from the other side of the guide.
+        ftx.send(&ToPc::Call(true)).unwrap();
+        wait_for(&mut frx, |m| matches!(m, ToMac::Call { on: true, .. }).then_some(()));
+        let small = Packer::new().unwrap().pack(&[9; 1920]).unwrap();
+        ftx.send(&ToPc::SmallVoice(small)).unwrap();
+        let back = wait_for(&mut frx, |m| if let ToMac::SmallVoice(v) = m { Some(v) } else { None });
+        assert!(back.len() < 400 && Unpacker::new().unwrap().unpack(&back).is_some());
+
+        // The same phone once more: the new line counts, and the old one is closed. So it never takes more than one place.
+        let again = sidekid_away::Caller::new(&me, &guide, &pc, false).unwrap();
+        let (mut atx, mut arx) = sidekid_proto::connect_from_afar(again.dial().unwrap(), &key).unwrap();
+        atx.send(&HELLO).unwrap();
+        wait_for(&mut arx, |m| matches!(m, ToMac::Status(_)).then_some(()));
+        while frx.recv::<ToMac>().is_ok() {}
+        assert_eq!(server.guests.lock().unwrap().len(), 1);
+        let mut frx = arx;
+
+        // Off the list: out at once, and never in again.
+        tx.lock().unwrap().send(&ToPc::Forget(key.id)).unwrap();
+        while frx.recv::<ToMac>().is_ok() {}
+        away(&mut rx, &|a| a.devices.is_empty());
+        assert!(caller.dial().and_then(|s| sidekid_proto::connect_from_afar(s, &key)).is_err());
+
+        // Not either by coming home and introducing itself again: that only works when a parent opens the door for it.
+        let kept = kept.to_string();
+        let (phone, news) = begin(Some(kept.clone()));
+        phone.try_address(&addr.to_string());
+        hear(&news, |n| matches!(n, News::Drop).then_some(()));
+        let end = Instant::now() + Duration::from_secs(4);
+        while let Ok(n) = news.recv_timeout(end.saturating_duration_since(Instant::now())) {
+            assert!(!matches!(n, News::Keep { .. } | News::Check { .. }), "back on the list by itself");
+        }
+        let (mut htx, mut hrx) = sidekid_proto::connect(TcpStream::connect(addr).unwrap(), &code).unwrap();
+        htx.send(&HELLO).unwrap();
+        htx.send(&ToPc::Introduce { name: "pushy".into(), offer: sidekid_proto::Offer::new().unwrap().public, line: [7; 32] }).unwrap();
+        wait_for(&mut hrx, |m| match m {
+            ToMac::Introduced { .. } => panic!("let in without a parent"),
+            ToMac::Note(text) => text.contains("Add a phone").then_some(()),
+            _ => None,
+        });
+        assert!(server.away.lock().unwrap().allowed().is_empty());
+
+        // The parent does open it: the phone gets something new, and what it had is worth nothing any more.
+        tx.lock().unwrap().send(&ToPc::LetIn).unwrap();
+        let on_phone = code_of(&news);
+        let waits = away(&mut rx, &|a| !a.waiting.is_empty()).waiting;
+        assert!(waits.len() == 1 && waits[0].check == on_phone);
+        tx.lock().unwrap().send(&ToPc::Welcome(waits[0].id)).unwrap();
+        let new = hear(&news, |n| if let News::Keep { road } = n { Some(road) } else { None });
+        assert!(new != kept);
+        away(&mut rx, &|a| a.devices.len() == 1 && !a.letting_in);
+        assert!(server.away.lock().unwrap().find(&key.id).is_none());
+    }
+
+    #[test]
+    fn a_new_code_shuts_everyone_else_out() {
+        let (server, demo, addr, code) = start();
+        let enter = |code: &PairCode| {
+            let (mut tx, mut rx) = sidekid_proto::connect(TcpStream::connect(addr).unwrap(), code)?;
+            tx.send(&HELLO)?;
+            wait_for(&mut rx, |m| matches!(m, ToMac::Status(_)).then_some(()));
+            anyhow::Ok((tx, rx))
+        };
+        let ((mut tx, mut rx), (_other, mut other_rx)) = (enter(&code).unwrap(), enter(&code).unwrap());
+        // One phone on the list for outside.
+        let guide = sidekid_proto::Guide { url: "http://127.0.0.1:9".into(), token: "t".repeat(64) };
+        tx.send(&ToPc::SetAway(Some(guide))).unwrap();
+        tx.send(&ToPc::Introduce { name: "lost".into(), offer: sidekid_proto::Offer::new().unwrap().public, line: [7; 32] }).unwrap();
+        let id = wait_for(&mut rx, |m| if let ToMac::Introduced { id, .. } = m { Some(id) } else { None });
+        tx.send(&ToPc::Welcome(id)).unwrap();
+        wait_for(&mut rx, |m| matches!(m, ToMac::Welcomed { .. }).then_some(()));
+        assert!(server.away.lock().unwrap().find(&id).is_some());
+
+        // When it cannot be kept, the code stays the same. Whoever was let in for outside is out already, to be safe.
+        demo.shown.lock().unwrap().full = true;
+        tx.send(&ToPc::NewCode).unwrap();
+        wait_for(&mut rx, |m| match m {
+            ToMac::NewCode(_) => panic!("a code that is gone after a restart"),
+            ToMac::Note(text) => text.contains("no room").then_some(()),
+            _ => None,
+        });
+        assert!(enter(&code).is_ok() && server.away.lock().unwrap().find(&id).is_none());
+
+        demo.shown.lock().unwrap().full = false;
+        tx.send(&ToPc::NewCode).unwrap();
+        let new = wait_for(&mut rx, |m| if let ToMac::NewCode(c) = m { Some(c) } else { None });
+        let new = PairCode::parse(&new).unwrap();
+        assert!(new != code && demo.shown.lock().unwrap().codes == 1);
+        // The other one is out, and nobody gets in with the old code any more.
+        while other_rx.recv::<ToMac>().is_ok() {}
+        assert!(sidekid_proto::connect(TcpStream::connect(addr).unwrap(), &code).is_err());
+        // Also when its line broke right after asking: everyone else is out all the same.
+        let ((mut quick, quick_rx), (_third, mut third_rx)) = (enter(&new).unwrap(), enter(&new).unwrap());
+        quick.send(&ToPc::NewCode).unwrap();
+        drop((quick, quick_rx));
+        while third_rx.recv::<ToMac>().is_ok() {}
+        let newest = server.code.lock().unwrap().clone().unwrap();
+        assert!(newest != new && enter(&new).is_err());
+        let (mut tx, mut rx) = enter(&newest).unwrap();
+        // Whoever asked for it simply goes on, and the new code works.
+        tx.send(&ToPc::GetLog).unwrap();
+        wait_for(&mut rx, |m| matches!(m, ToMac::Log(_)).then_some(()));
+        assert!(enter(&newest).is_ok());
     }
 
     #[test]

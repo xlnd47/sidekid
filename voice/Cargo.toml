@@ -11,3 +11,5 @@ sidekid-lang.workspace = true
 sidekid-proto.workspace = true
 anyhow.workspace = true
 cpal = "0.18"
+unsafe-libopus = "0.2"
+sonora = "0.3"

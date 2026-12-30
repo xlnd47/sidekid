@@ -73,7 +73,8 @@ pub fn log(line: &str) {
     let now = chrono::Local::now().format("%d-%m %H:%M:%S");
     let path = state_dir().join("log.txt");
     if std::fs::metadata(&path).is_ok_and(|m| m.len() > 500_000) {
-        let _ = std::fs::remove_file(&path);
+        // What was before stays, for one more round.
+        let _ = std::fs::rename(&path, path.with_extension("old.txt"));
     }
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(f, "{now} {line}");
@@ -106,6 +107,7 @@ pub fn main() {
         "--show" => show(),
         "--uninstall" => uninstall(),
         "--call" => win::ring_running().context(t!("Calling does not work right now. Try restarting the PC.")),
+        crate::away::DOOR_ARG => sidekid_away::stand_guard(std::io::stdin(), std::io::stdout()),
         "--guard" => crate::guardwin::launch().inspect_err(|e| update_log(&format!("helper: {e:#}"))),
         "--guard-session" => crate::guardwin::helper().inspect_err(|e| update_log(&format!("helper: {e:#}"))),
         "--apply-update" => apply_update().inspect_err(|e| update_log(&format!("update failed: {e:#}"))),
@@ -114,7 +116,7 @@ pub fn main() {
     if let Err(e) = done {
         if arg == "--run" {
             log(&format!("stopped: {e:#}"));
-        } else if !matches!(arg.as_str(), "--apply-update" | "--guard" | "--guard-session") {
+        } else if !matches!(arg.as_str(), "--apply-update" | "--guard" | "--guard-session" | crate::away::DOOR_ARG) {
             message(&format!("{}\n\n{e:#}", t!("That did not work.")), MB_OK | MB_ICONERROR);
         }
         std::process::exit(1);
@@ -155,6 +157,13 @@ fn own_code() -> Result<PairCode> {
     let code = PairCode::generate()?;
     std::fs::write(&file, code.to_string()).with_context(|| format!("cannot write {}", file.display()))?;
     Ok(code)
+}
+
+/// The old one stays until the new one is really there.
+pub fn keep_code(code: &PairCode) -> Result<()> {
+    let file = state_dir().join(CODE);
+    let half = file.with_extension("tmp");
+    std::fs::write(&half, code.to_string()).and_then(|()| std::fs::rename(&half, &file)).with_context(|| format!("cannot write {}", file.display()))
 }
 
 /// Nothing is sent: this only tells which address this pc has on the network.
@@ -264,6 +273,8 @@ fn install(here: bool) -> Result<()> {
         std::fs::copy(&me, &exe).context("copying to Program Files")?;
     }
     firewall(&exe.to_string_lossy())?;
+    // Without it the box itself still closes the home network, unless Windows takes that for a public one.
+    let _ = crate::doorwin::wall().inspect_err(|e| log(&format!("no extra wall for outside: {e:#}")));
     start_at_logon(&exe.to_string_lossy())?;
     allow_updates(&exe.to_string_lossy())?;
     allow_guard(&exe.to_string_lossy())?;
@@ -337,7 +348,7 @@ fn firewall(exe: &str) -> Result<()> {
 
 /// What the scheduled tasks look like now. Change them and this number goes up: after an update the updater,
 /// which runs as Windows itself, then renews them.
-const TASKS: &str = "1";
+const TASKS: &str = "2";
 const TASKS_FILE: &str = "tasks.txt";
 
 fn tasks_are_old() -> bool {
@@ -542,6 +553,7 @@ fn apply_update() -> Result<()> {
         let exe = program_dir().join(EXE);
         start_at_logon(&exe.to_string_lossy())?;
         allow_guard(&exe.to_string_lossy())?;
+        let _ = crate::doorwin::wall().inspect_err(|e| update_log(&format!("no extra wall for outside: {e:#}")));
         // Remember first that it happened, so this never keeps going round in circles.
         std::fs::write(program_dir().join(TASKS_FILE), TASKS)?;
         stop_running(None);
@@ -621,6 +633,7 @@ fn uninstall() -> Result<()> {
     }
     let _ = command("reg", &["delete", INSTALLED, "/f"]);
     let _ = command("netsh", &["advfirewall", "firewall", "delete", "rule", &format!("name={NAME}")]);
+    crate::doorwin::clean_up();
     if let Ok(shortcut) = std::fs::read_to_string(state_dir().join(SHORTCUT)) {
         let _ = std::fs::remove_file(shortcut);
     }

@@ -9,7 +9,8 @@ cargo run -p sidekid-pc     # a simulated PC, prints a pairing code
 cargo run -p sidekid-parent # the app of the parent; fill in 127.0.0.1 as the address
 ```
 
-`cargo test --workspace` runs all tests. `./build.sh` makes the real thing in `dist/`.
+`cargo test --workspace` runs all tests. `./build.sh` makes the real thing in `dist/`, and `phone/build-phone.sh` the Xcode
+project for the iPhone.
 
 ## How it is put together
 
@@ -20,6 +21,8 @@ cargo run -p sidekid-parent # the app of the parent; fill in 127.0.0.1 as the ad
 | `codec` | The codec for the picture: inside the program, or fetched from Cisco for the ready-made downloads |
 | `parent` | The app of the parent, for macOS and Windows. The windows are in `ui/app.slint`, everything that differs per system in `src/os` |
 | `files`, `voice` | Sending files, and talking |
+| `phone` | The app for the iPhone: the windows in Swift, the rest in Rust |
+| `away`, `guide` | Reaching the PC from outside the house, and the small server that helps with that |
 | `lang` | Languages |
 | `sign` | Signs a new version for the PC |
 
@@ -38,7 +41,8 @@ Copy `lang/nl` to your language code, translate every `msgstr` in the `.po` file
 2. **Hands off games.** Nothing is loaded into a game, no game memory is read, and no simulated input goes to a game with
    anti-cheat.
 3. **Watching costs the PC almost nothing.** Better picture quality is only for a parent who has taken over.
-4. **Everything stays at home.** No server, no account, no telemetry.
+4. **Everything stays at home, unless a parent turns that off.** No account and no telemetry. Only for reaching the PC from
+   outside there is a server, that a parent chooses, and that cannot listen in.
 
 ## Whose code is it?
 

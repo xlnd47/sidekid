@@ -28,6 +28,7 @@ serde.workspace = true
 serde_json.workspace = true
 mdns-sd.workspace = true
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "unstable-winit-030"] }
+qrcode = { version = "0.14", default-features = false }
 tray-icon = { version = "0.29", default-features = false }
 yuv = "0.8"
 arboard = { version = "3", default-features = false }

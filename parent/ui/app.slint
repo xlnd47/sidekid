@@ -1,5 +1,7 @@
 // The windows of the Mac app: the main window, the panel under the menu bar, the nudge and the ringing call.
 
+export struct AwayDevice { name: string, seen: string }
+export struct WaitingPhone { name: string, check: string }
 export struct LanguageRow { code: string, name: string }
 export struct EventRow { time: string, what: string, dur: string }
 export struct ProcRow { exe: string, name: string, title: string, count: string, cpu: string, mem: string, system: bool, blocked: bool, busy: bool }
@@ -15,6 +17,8 @@ export struct FileRow { name: string, path: string, dir: bool, size: string, dat
 
 export global App {
     in property <bool> paired: true;
+    // Pairing again was a mistake: the link you had is still there.
+    in property <bool> can-go-back;
     in property <bool> connected;
     in property <bool> searching;
     in property <string> link-text: @tr("Looking for the PC");
@@ -105,7 +109,6 @@ export global App {
     in property <string> call-note;
     in property <bool> child-speaks;
     in property <bool> muted;
-    in property <bool> headphones;
 
     in property <[PlaceRow]> places;
     in property <[FileRow]> files;
@@ -183,7 +186,6 @@ export global App {
     callback choose-day(int);
     callback toggle-call();
     callback toggle-mute();
-    callback toggle-headphones();
     callback close-ring();
     callback toggle-control();
     callback game-aside();
@@ -202,6 +204,28 @@ export global App {
     callback power(int);
     callback update-pc();
     callback pair-again();
+    callback keep-pairing();
+    callback new-code();
+    // Reaching the PC from outside the house.
+    in property <bool> away-on;
+    in property <string> away-line;
+    in property <string> away-error;
+    in property <[AwayDevice]> away-devices;
+    callback turn-on-away(string);
+    in property <bool> away-letting-in;
+    callback turn-off-away();
+    callback let-in();
+    // Phones that show a code, and wait for you.
+    in property <[WaitingPhone]> waiting-phones;
+    callback welcome-phone(string);
+    // A phone that can come in from outside, while you never said that it is yours.
+    in property <string> new-phone;
+    callback new-phone-is-ours(bool);
+    callback forget-device(int);
+    // The square that a phone scans.
+    in property <image> phone-code;
+    in property <bool> phone-code-shown;
+    callback show-phone-code(bool);
     callback save-child-app();
     callback rename(string);
     callback set-language(string);
@@ -431,6 +455,7 @@ component PairScreen inherits VerticalLayout {
                 min-height: 48px;
                 clicked => { root.go(); }
             }
+            if App.can-go-back: Btn { text: @tr("Back, keep the PC I had"); back: #2B4146; ink: #EAF2F0; font: 15px; clicked => { App.keep-pairing(); } }
         }
     }
 }
@@ -557,11 +582,6 @@ component TalkCard inherits VerticalLayout {
                 spacing: 10px;
                 Btn { horizontal-stretch: 1; preferred-width: 120px; text: App.muted ? @tr("Unmute me") : @tr("Mute me"); back: App.muted ? #FFCB47 : #2B4146; ink: App.muted ? #1B1604 : #EAF2F0; clicked => { App.toggle-mute(); } }
                 Btn { horizontal-stretch: 1; preferred-width: 120px; text: @tr("Hang up"); back: #FF9C73; ink: #1B1604; clicked => { App.toggle-call(); } }
-            }
-            Btn {
-                text: App.headphones ? @tr("✓ I'm wearing headphones") : @tr("I'm wearing headphones");
-                back: #18292D; ink: #B7C8C6; weight: 500; border-width: 1px; border-color: #486064;
-                clicked => { App.toggle-headphones(); }
             }
         }
     }
@@ -779,7 +799,13 @@ component PcTab inherits HorizontalLayout {
             padding: 20px; spacing: 12px;
             Head { text: App.pc-name == "" ? @tr("Pairing") : @tr("Paired with {}", App.pc-name); }
             Note { text: @tr("Does the PC have a new drive or a new code? Then pair it again."); }
-            Sure { what: @tr("Pair again"); go => { App.pair-again(); } }
+            HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; preferred-width: 120px; text: @tr("Connect a phone"); back: #2B4146; ink: #EAF2F0; clicked => { App.show-phone-code(true); } }
+                Sure { horizontal-stretch: 1; preferred-width: 120px; what: @tr("Pair again"); go => { App.pair-again(); } }
+            }
+            Note { text: @tr("Lost a phone, or does someone know the pairing code who should not? A new code shuts out every other phone and computer. After that you pair your own again."); }
+            Sure { enabled: App.connected; what: @tr("Make a new pairing code"); go => { App.new-code(); } }
         } }
     }
     VerticalLayout {
@@ -807,6 +833,32 @@ component PcTab inherits HorizontalLayout {
             Head { text: @tr("Call home"); }
             Note { text: App.toast != "" && root.about-shortcut ? App.toast : @tr("{} can call you with the green phone. Is it gone? Put it back.", App.child); }
             Btn { enabled: App.connected; text: @tr("Put it on the desktop"); back: #2B4146; ink: #EAF2F0; clicked => { root.about-shortcut = true; App.put-shortcut(); } }
+        } }
+        Card { VerticalLayout {
+            padding: 20px; spacing: 12px;
+            Head { text: @tr("Away from home"); }
+            if !App.away-on: Note { text: @tr("Talk with {} from your phone when you are not at home. For that you need a guide: a small server that helps the two find each other and cannot listen in.", App.child); }
+            if !App.away-on: HorizontalLayout {
+                spacing: 10px;
+                invitation := Field { horizontal-stretch: 1; placeholder: @tr("Invitation of your guide"); accepted(t) => { App.turn-on-away(t); } }
+                Btn { enabled: App.connected; text: @tr("Turn on"); back: #2B4146; ink: #EAF2F0; clicked => { App.turn-on-away(invitation.text); } }
+            }
+            if App.away-error != "" && !App.away-on: Text { text: App.away-error; color: #FF9166; font-size: 14px; wrap: word-wrap; }
+            if App.away-on: Note { text: App.away-line; }
+            for d[i] in App.away-devices: HorizontalLayout {
+                spacing: 10px;
+                VerticalLayout {
+                    horizontal-stretch: 1; alignment: center;
+                    Text { text: d.name; color: #EAF2F0; font-size: 15px; font-weight: 600; }
+                    Text { text: d.seen; color: #A9BCBB; font-size: 13px; }
+                }
+                Sure { what: @tr("Remove"); go => { App.forget-device(i); } }
+            }
+            if App.away-on: HorizontalLayout {
+                spacing: 10px;
+                Btn { horizontal-stretch: 1; enabled: App.connected && !App.away-letting-in; text: @tr("Add a phone"); back: #2B4146; ink: #EAF2F0; clicked => { App.let-in(); } }
+                Sure { what: @tr("Turn off"); go => { App.turn-off-away(); } }
+            }
         } }
         Card { vertical-stretch: 1; VerticalLayout {
             padding: 20px; spacing: 12px;
@@ -1350,6 +1402,28 @@ component FullScreen inherits Rectangle {
     Timer { interval: 3s; running: root.bar && !edge.has-hover; triggered => { root.bar = false; } }
 }
 
+component PhoneCode inherits Rectangle {
+    background: #0A1214E6;
+    // A click next to it closes it, and nothing below it gets that click.
+    TouchArea { clicked => { App.show-phone-code(false); } }
+    Rectangle {
+        width: 420px; height: inside.preferred-height;
+        background: #18292D; border-radius: 16px;
+        TouchArea { }
+        inside := VerticalLayout {
+            padding: 24px; spacing: 18px;
+            Head { text: @tr("Connect a phone"); }
+            Note { text: @tr("Open Sidekid on your iPhone, choose Scan the code and point the camera here."); }
+            Rectangle {
+                height: 372px; background: #FFFFFF; border-radius: 10px;
+                Image { width: 356px; height: 356px; source: App.phone-code; image-rendering: pixelated; accessible-role: image; accessible-label: @tr("The pairing code as a square"); }
+            }
+            Note { text: @tr("Whoever scans this can do everything you can. Only show it to your own phone."); }
+            Btn { text: @tr("Close"); back: #FFCB47; ink: #1B1604; clicked => { App.show-phone-code(false); } }
+        }
+    }
+}
+
 export component MainWindow inherits Window {
     title: "Sidekid";
     background: App.full ? #000000 : #0F1B1E;
@@ -1393,6 +1467,32 @@ export component MainWindow inherits Window {
             }
             Text { text: App.link-text; color: #9DB2B1; vertical-alignment: center; }
         }
+        for w in App.waiting-phones: Card { VerticalLayout {
+            padding: 16px; padding-left: 20px;
+            HorizontalLayout {
+                spacing: 20px;
+                Text { text: w.check; color: #FFCB47; font-size: 30px; font-weight: 700; vertical-alignment: center; }
+                VerticalLayout {
+                    horizontal-stretch: 1; alignment: center; spacing: 2px;
+                    Head { text: @tr("Is this code on your phone?"); }
+                    Note { text: @tr("“{}” also wants to reach the PC from outside the house. Another code, or none? Then do nothing.", w.name); }
+                }
+                Btn { text: @tr("Yes, let it in"); back: #FFCB47; ink: #1B1604; clicked => { App.welcome-phone(w.check); } }
+            }
+        } }
+        if App.new-phone != "": Card { VerticalLayout {
+            padding: 16px; padding-left: 20px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1; alignment: center; spacing: 2px;
+                    Head { text: @tr("Is “{}” your phone?", App.new-phone); }
+                    Note { text: @tr("It can now reach the PC from anywhere. Do you not know it? Then remove it."); }
+                }
+                Btn { text: @tr("Yes, it is ours"); back: #FFCB47; ink: #1B1604; clicked => { App.new-phone-is-ours(true); } }
+                Sure { what: @tr("Remove"); go => { App.new-phone-is-ours(false); } }
+            }
+        } }
         if App.tab == 0: ScreenTab { }
         if App.tab == 1: ProcessTab { }
         if App.tab == 3: WeekTab { }
@@ -1403,6 +1503,7 @@ export component MainWindow inherits Window {
         if App.job || App.job-done != "": JobBar { }
     }
     if App.dropping: DropHint { }
+    if App.phone-code-shown: PhoneCode { }
 }
 
 component Line inherits Rectangle { height: 1px; background: #D8E1E7; }

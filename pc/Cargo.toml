@@ -13,10 +13,12 @@ source = ["sidekid-codec/source"]
 cisco = ["sidekid-codec/cisco"]
 
 [dependencies]
+sidekid-away.workspace = true
 sidekid-codec.workspace = true
 sidekid-lang.workspace = true
 sidekid-proto.workspace = true
 sidekid-files.workspace = true
+sidekid-voice.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 serde.workspace = true
@@ -27,7 +29,6 @@ yuv = "0.8"
 
 [target.'cfg(windows)'.dependencies]
 arboard = { version = "3", default-features = false }
-sidekid-voice.workspace = true
 windows = { version = "0.62", features = [
   "Wdk_System_SystemInformation",
   "Win32_Devices_FunctionDiscovery",
@@ -40,10 +41,13 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_Gdi",
   "Win32_Security",
   "Win32_Security_Authorization",
+  "Win32_Security_Isolation",
+  "Win32_System_JobObjects",
   "Win32_System_Diagnostics_Debug",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_NetworkManagement_IpHelper",
   "Win32_NetworkManagement_Ndis",
+  "Win32_NetworkManagement_WindowsFirewall",
   "Win32_Networking_WinSock",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
@@ -69,3 +73,8 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
 ] }
+
+[dev-dependencies]
+sidekid-guide = { path = "../guide", features = ["fake"] }
+sidekid-phone = { path = "../phone/core" }
+tokio = { version = "1", features = ["rt-multi-thread"] }

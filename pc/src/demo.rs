@@ -20,6 +20,9 @@ pub struct Shown {
     pub live: bool,
     pub shortcut: bool,
     pub game_aside: bool,
+    /// How often there was a new pairing code, and whether keeping one fails.
+    pub codes: u32,
+    pub full: bool,
     /// For the tests: the game will not go away, or an administrator window is in front.
     pub stubborn: bool,
     pub admin: bool,
@@ -209,13 +212,25 @@ impl Platform for Demo {
     fn on_ring(&self, ring: Box<dyn Fn() + Send + Sync>) {
         let ring: Arc<dyn Fn() + Send + Sync> = ring.into();
         self.shown.lock().unwrap().ring = Some(ring.clone());
-        // So the ring can also be tried by hand.
-        if std::env::var_os("SIDEKID_RING").is_some() {
+        // So the ring can also be tried by hand: after this many seconds.
+        if let Ok(after) = std::env::var("SIDEKID_RING") {
             std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_secs(4));
+                std::thread::sleep(Duration::from_secs(after.parse().unwrap_or(4)));
                 ring();
             });
         }
+    }
+    fn keep_code(&self, _: &sidekid_proto::PairCode) -> Result<()> {
+        let mut shown = self.shown.lock().unwrap();
+        anyhow::ensure!(!shown.full, "no room on the disk");
+        shown.codes += 1;
+        Ok(())
+    }
+
+    fn launch_door(&self) -> Result<crate::gate::Started> {
+        let ((orders, ours), (said, words)) = (std::io::pipe()?, std::io::pipe()?);
+        std::thread::spawn(move || println!("[door] closed: {:?}", sidekid_away::stand_guard(orders, words)));
+        Ok(crate::gate::Started { orders: Box::new(ours), words: Box::new(said), leash: Box::new(()) })
     }
     fn places(&self) -> Vec<Place> {
         let root = demo_files();

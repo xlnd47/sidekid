@@ -285,14 +285,16 @@ pub fn power(power: Power) -> Result<()> {
 
 // ---------------------------------------------------------------- Clipboard
 
-struct Clipboard;
+/// Meanwhile this program stays in its own place in Windows.
+struct Clipboard(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
 
 impl Clipboard {
     fn open() -> Result<Self> {
+        let here = crate::doorwin::PLACE.lock().unwrap();
         // Another program may be holding it for a moment.
         for _ in 0..10 {
             if unsafe { OpenClipboard(None) }.is_ok() {
-                return Ok(Self);
+                return Ok(Self(here));
             }
             std::thread::sleep(Duration::from_millis(15));
         }

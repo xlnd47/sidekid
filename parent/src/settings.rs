@@ -21,9 +21,6 @@ pub struct Pairing {
     /// Rather smooth than sharp while taking over.
     #[serde(default)]
     pub fast: bool,
-    /// You are wearing headphones, so your child will not hear an echo.
-    #[serde(default)]
-    pub headphones: bool,
     /// The window stays on top, even when you do something else.
     #[serde(default)]
     pub pinned: bool,
@@ -36,6 +33,9 @@ pub struct Pairing {
     /// The language you chose; empty follows macOS.
     #[serde(default)]
     pub language: String,
+    /// The phones that may come in from outside the house, as far as you know.
+    #[serde(default)]
+    pub phones: Vec<sidekid_proto::DeviceId>,
 }
 
 fn write_code<S: Serializer>(code: &PairCode, s: S) -> Result<S::Ok, S::Error> {

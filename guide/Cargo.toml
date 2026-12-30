@@ -1,0 +1,30 @@
+[package]
+name = "sidekid-guide"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Someone who does as if they are Apple, for the tests here and elsewhere.
+fake = ["hyper/http2"]
+
+[dependencies]
+anyhow.workspace = true
+data-encoding = "2"
+getrandom = "0.3"
+hex = "0.4"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+iroh-relay = { version = "1.7", default-features = false, features = ["server"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2"] }
+ring = "0.17"
+serde = { workspace = true }
+serde_json.workspace = true
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "signal", "macros", "net", "time", "sync"] }
+
+[dev-dependencies]
+hyper = { version = "1", features = ["server", "http2"] }

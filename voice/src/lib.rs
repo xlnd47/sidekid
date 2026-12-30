@@ -3,6 +3,10 @@
 //! The microphone is only open while a `Talk` exists. A chime always sounds at the start and the end,
 //! so anyone nearby hears the microphone open or close.
 
+mod echo;
+pub mod packed;
+#[cfg(test)]
+mod room;
 mod sound;
 
 use anyhow::{Context, Result};
@@ -24,8 +28,6 @@ pub type Boost = fn();
 struct Shared {
     /// Your microphone closed for a moment.
     muted: AtomicBool,
-    /// Without headphones: do not let the other side hear themselves.
-    guard: AtomicBool,
     /// Something other than pure silence has come out of the microphone at least once.
     mic_alive: AtomicBool,
 }
@@ -37,13 +39,14 @@ pub struct Talk {
     since: Instant,
     /// If the microphone does not work, this says why; listening still works.
     pub no_mic: Option<String>,
+    /// Everything this computer plays stays out of the microphone, not only the other side of the call.
+    pub overhears: bool,
 }
 
 impl Talk {
     /// Opens audio and microphone. `send` gets a piece for the line every 20 milliseconds.
-    pub fn start(guard: bool, boost: Boost, send: impl FnMut(Vec<u8>) + Send + 'static) -> Result<Self> {
+    pub fn start(boost: Boost, send: impl FnMut(Vec<u8>) + Send + 'static) -> Result<Self> {
         let shared = Arc::new(Shared::default());
-        shared.guard.store(guard, Ordering::Relaxed);
         let player = Arc::new(Mutex::new(Player::default()));
         let (stop, stopped) = mpsc::channel::<()>();
         let (ready_tx, ready) = mpsc::channel();
@@ -55,22 +58,25 @@ impl Talk {
                 Err(e) => return drop(ready_tx.send(Err(e))),
             };
             p.lock().unwrap().add_tones(chime(true));
+            // If this does not work, at least we know what we play ourselves.
+            let room = overhear(p.clone(), boost).ok().flatten();
+            let overhears = room.is_some();
             let mic = open_input(s, p.clone(), boost, send);
             let (mic, why) = match mic {
                 Ok(mic) => (Some(mic), None),
                 // Only the sentence a person understands, not the system error behind it.
                 Err(e) => (None, Some(e.to_string())),
             };
-            let _ = ready_tx.send(Ok(why));
+            let _ = ready_tx.send(Ok((why, overhears)));
             let _ = stopped.recv();
             // Close the microphone first, then the chime that says it is over.
-            drop(mic);
+            drop((mic, room));
             p.lock().unwrap().hang_up(chime(false));
             std::thread::sleep(Duration::from_millis(600));
             drop(out);
         })?;
-        let no_mic = ready.recv().context(t!("the sound did not start"))??;
-        Ok(Self { shared, player, stop, since: Instant::now(), no_mic })
+        let (no_mic, overhears) = ready.recv().context(t!("the sound did not start"))??;
+        Ok(Self { shared, player, stop, since: Instant::now(), no_mic, overhears })
     }
 
     /// A piece of audio from the other side.
@@ -78,13 +84,13 @@ impl Talk {
         self.player.lock().unwrap().push(frame);
     }
 
-    pub fn mute(&self, on: bool) {
-        self.shared.muted.store(on, Ordering::Relaxed);
+    /// For a phone: its speaker is small, and it is not always against your ear.
+    pub fn lift_soft_voices(&self) {
+        self.player.lock().unwrap().lift_soft_voices();
     }
 
-    /// With headphones nothing needs to be held back.
-    pub fn set_guard(&self, on: bool) {
-        self.shared.guard.store(on, Ordering::Relaxed);
+    pub fn mute(&self, on: bool) {
+        self.shared.muted.store(on, Ordering::Relaxed);
     }
 
     /// Is the other side talking right now?
@@ -150,6 +156,57 @@ fn output_stream<T: SizedSample + FromSample<f32>>(
     )?)
 }
 
+/// On Windows an app can hear what the whole computer plays. It goes nowhere: it is only there to take the game out of
+/// the microphone.
+#[cfg(windows)]
+fn overhear(player: Arc<Mutex<Player>>, boost: Boost) -> Result<Option<Stream>> {
+    let host = cpal::default_host();
+    let device = host.default_output_device().context(t!("no speaker or headphones found"))?;
+    // Listening in needs the device itself, not "whatever is the default".
+    let device = device.id().ok().and_then(|id| host.device_by_id(&id)).unwrap_or(device);
+    let config = device.default_output_config()?;
+    let stream = by_format!(config.sample_format(), overhear_stream(&device, config.config(), player, boost))?;
+    stream.play()?;
+    Ok(Some(stream))
+}
+
+#[cfg(windows)]
+fn overhear_stream<T: SizedSample>(
+    device: &Device,
+    config: cpal::StreamConfig,
+    player: Arc<Mutex<Player>>,
+    boost: Boost,
+) -> Result<Stream>
+where
+    f32: FromSample<T>,
+{
+    let channels = config.channels as usize;
+    let mut resample = sound::Resample::new(config.sample_rate, sidekid_proto::VOICE_RATE);
+    let mut boosted = false;
+    let mut sound = vec![];
+    Ok(device.build_input_stream(
+        config,
+        move |data: &[T], _: &cpal::InputCallbackInfo| {
+            if !std::mem::replace(&mut boosted, true) {
+                boost();
+            }
+            for frame in data.chunks(channels) {
+                let sum: f32 = frame.iter().map(|s| f32::from_sample(*s)).sum();
+                resample.push(sum / channels as f32, |x| sound.push(x));
+            }
+            player.lock().unwrap().overhear(sound.drain(..));
+        },
+        |_| {},
+        None,
+    )?)
+}
+
+/// Elsewhere this needs a permission of its own, and there nobody is playing a game during the call.
+#[cfg(not(windows))]
+fn overhear(_: Arc<Mutex<Player>>, _: Boost) -> Result<Option<Stream>> {
+    Ok(None)
+}
+
 fn open_input(
     shared: Arc<Shared>,
     player: Arc<Mutex<Player>>,
@@ -184,13 +241,14 @@ where
             if !std::mem::replace(&mut boosted, true) {
                 boost();
             }
-            let quiet = shared.muted.load(Ordering::Relaxed)
-                || shared.guard.load(Ordering::Relaxed) && player.lock().unwrap().loud();
+            let muted = shared.muted.load(Ordering::Relaxed);
+            let played = player.lock().unwrap().take_played();
+            outgoing.played(played);
             let mut alive = false;
             for frame in data.chunks(channels) {
                 let sum: f32 = frame.iter().map(|s| f32::from_sample(*s)).sum();
                 alive |= sum != 0.0;
-                if let Some(piece) = outgoing.push(sum / channels as f32, quiet) {
+                if let Some(piece) = outgoing.push(sum / channels as f32, muted) {
                     send(piece);
                 }
             }

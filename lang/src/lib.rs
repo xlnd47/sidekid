@@ -201,7 +201,7 @@ mod tests {
     fn every_text_has_a_translation() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let mut found = BTreeSet::new();
-        for dir in ["proto/src", "files/src", "voice/src", "codec/src", "pc/src", "parent/src", "parent/ui"] {
+        for dir in ["proto/src", "files/src", "voice/src", "codec/src", "pc/src", "parent/src", "parent/ui", "phone/core/src"] {
             walk(&root.join(dir), &mut found);
         }
         assert!(found.len() > 100, "only {} texts found", found.len());

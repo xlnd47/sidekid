@@ -134,8 +134,11 @@ impl Platform for Windows {
         winsys::clipboard()
     }
     fn talk(&self, send: SendVoice) -> Result<Box<dyn Voice>> {
-        // The child wears headphones: then nobody hears themselves back.
-        Ok(Box::new(Headset(sidekid_voice::Talk::start(false, first_in_line, send)?)))
+        let talk = sidekid_voice::Talk::start(first_in_line, send)?;
+        if !talk.overhears {
+            crate::log("the call cannot hear what the PC plays, so the game may come through the microphone");
+        }
+        Ok(Box::new(Call(talk)))
     }
     fn as_the_user(&self) -> Result<Box<dyn std::any::Any>> {
         rights::as_the_user()
@@ -151,6 +154,13 @@ impl Platform for Windows {
     }
     fn on_ring(&self, ring: Box<dyn Fn() + Send + Sync>) {
         let _ = RING.set(ring);
+    }
+    fn keep_code(&self, code: &sidekid_proto::PairCode) -> Result<()> {
+        crate::install::keep_code(code)
+    }
+
+    fn launch_door(&self) -> Result<crate::gate::Started> {
+        crate::doorwin::launch()
     }
     fn on_ask(&self, ask: Box<dyn Fn() + Send + Sync>) {
         let _ = MORE_TIME.set(ask);
@@ -181,9 +191,11 @@ impl Platform for Windows {
         meta.file_attributes() & HIDDEN_OR_SYSTEM != 0 || name.starts_with('.')
     }
     fn clipboard_files(&self) -> Vec<PathBuf> {
+        let _here = crate::doorwin::PLACE.lock().unwrap();
         arboard::Clipboard::new().and_then(|mut c| c.get().file_list()).unwrap_or_default()
     }
     fn set_clipboard_files(&self, files: &[PathBuf]) -> Result<()> {
+        let _here = crate::doorwin::PLACE.lock().unwrap();
         arboard::Clipboard::new()?.set().file_list(files).context(t!("the clipboard of the PC is not cooperating"))
     }
     fn put_shortcut(&self) -> Result<()> {
@@ -307,6 +319,7 @@ impl Platform for Windows {
     }
 
     fn is_shielded(&self) -> bool {
+        let _here = crate::doorwin::PLACE.lock().unwrap();
         session::is_shielded()
     }
 
@@ -379,9 +392,9 @@ impl Platform for Windows {
     }
 }
 
-struct Headset(sidekid_voice::Talk);
+struct Call(sidekid_voice::Talk);
 
-impl Voice for Headset {
+impl Voice for Call {
     fn play(&self, frame: &[u8]) {
         self.0.play(frame);
     }
